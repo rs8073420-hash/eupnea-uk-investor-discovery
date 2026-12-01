@@ -586,21 +586,54 @@
               <span class="text-[11px] font-mono text-slate-500" id="crmPipelineCountLabel">0 CRM records</span>
             </div>
 
+            <!-- Bulk Actions Bar -->
+            <div id="inv-bulk-bar" class="hidden flex flex-wrap items-center justify-between gap-2 bg-slate-900 text-white rounded-xl px-3.5 py-2.5 text-xs">
+              <div class="flex items-center gap-2">
+                <span id="inv-bulk-count" class="font-mono font-bold text-sky-300">0 selected</span>
+                <button type="button" onclick="toggleAllInvestorBulk(false)" class="text-[11px] text-slate-300 hover:text-white underline cursor-pointer">Clear</button>
+              </div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <select id="invBulkStageSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-white">
+                  <option value="">Stage (no change)</option>
+                  <option value="Viewed">Viewed</option>
+                  <option value="Contacted">Contacted</option>
+                  <option value="Partnered">Partnered</option>
+                  <option value="Invested">Invested</option>
+                </select>
+                <select id="invBulkOwnerSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-white">
+                  <option value="">Owner (no change)</option>
+                </select>
+                <select id="invBulkIntakeSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] text-white">
+                  <option value="">Intake Status (no change)</option>
+                  <option value="ok">Intake: Up to Date</option>
+                  <option value="new_act">Intake: New Activity</option>
+                  <option value="action">Intake: Action Needed</option>
+                  <option value="both">Intake: New Activity + Action</option>
+                </select>
+                <label class="flex items-center gap-1 text-[11px] cursor-pointer">
+                  <input type="checkbox" id="invBulkVerifyCheck" class="accent-sky-400 rounded">
+                  <span>Verify Link</span>
+                </label>
+                <button type="button" onclick="applyInvestorBulkAction()" class="px-3 py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-[11px] cursor-pointer">Apply Bulk</button>
+              </div>
+            </div>
+
             <!-- CRM Table -->
             <div class="overflow-x-auto border border-slate-200 rounded-xl">
               <table class="w-full text-left text-xs border-collapse">
                 <thead class="bg-slate-50 border-b border-slate-200 font-mono uppercase text-[10px] text-slate-600">
                   <tr>
-                    <th class="py-3 px-3">Investor / Firm &amp; Link</th>
+                    <th class="py-3 px-2.5 w-8"><input type="checkbox" id="crmSelectAllCheckbox" onchange="toggleAllInvestorBulk(this.checked)" class="accent-slate-900 rounded cursor-pointer" title="Select all visible rows"></th>
+                    <th class="py-3 px-3">Investor / Firm &amp; Profile Link</th>
                     <th class="py-3 px-3">Profile Stage</th>
                     <th class="py-3 px-3">Managed By</th>
-                    <th class="py-3 px-3">Last Checked</th>
-                    <th class="py-3 px-3">Activity &amp; Status</th>
+                    <th class="py-3 px-3">Last Verified</th>
+                    <th class="py-3 px-3">Intake Status</th>
                     <th class="py-3 px-3">Notes</th>
                   </tr>
                 </thead>
                 <tbody id="crmPipelineTableBody" class="divide-y divide-slate-200 bg-white">
-                  <tr><td colspan="6" class="p-8 text-center text-slate-500 text-xs">Loading CRM records...</td></tr>
+                  <tr><td colspan="7" class="p-8 text-center text-slate-500 text-xs">Loading CRM records...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -2025,13 +2058,27 @@
       }
     }
 
+    function formatDateDDMMMYYYY(ts) {
+      if (!ts) return 'Not verified';
+      const s = String(ts).trim();
+      const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+      if (!m) return s.slice(0, 11);
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      const idx = Math.max(0, Math.min(11, parseInt(m[2], 10) - 1));
+      return `${m[3]} ${months[idx]} ${m[1]}`;
+    }
+
     function buildInvestorCrmBarHtml(invIdOrKey, invName, category, obj) {
       const st = obj.profile_stage || '';
       const mgr = obj.managed_by || '';
       const purl = obj.profile_url || '';
-      const checked = obj.last_checked ? obj.last_checked.slice(0, 16) : 'Not reviewed';
+      const checked = obj.last_checked ? formatDateDDMMMYYYY(obj.last_checked) : 'Not verified';
       const act = Boolean(obj.action_needed);
       const newAct = Boolean(obj.new_activity);
+      const intakeVal = (newAct && act) ? 'both' : (newAct ? 'new_act' : (act ? 'action' : 'ok'));
+      const intakeCls = act
+        ? 'bg-rose-50 text-rose-800 border-rose-300 font-semibold'
+        : (newAct ? 'bg-sky-50 text-sky-900 border-sky-300 font-semibold' : 'bg-white text-slate-700 border-slate-300');
       const safeKey = escapeHtml(invIdOrKey || invName);
       const safeName = escapeHtml(invName);
       const safeCat = escapeHtml(category || '');
@@ -2042,13 +2089,21 @@
         mgrOptions.push(`<option value="${escapeHtml(mgr)}" selected>${escapeHtml(mgr)}</option>`);
       }
 
+      const profileCtaHtml = purl
+        ? `<a href="${escapeHtml(purl)}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-mono text-[10px] font-bold shadow-xs">Profile Link ↗</a>
+           <button type="button" onclick="promptInvestorProfileUrlFromEl(this)" class="px-1.5 py-1 rounded bg-white border border-slate-300 text-slate-600 hover:text-slate-900 font-mono text-[9px] cursor-pointer">Edit</button>`
+        : `<button type="button" onclick="promptInvestorProfileUrlFromEl(this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-700 hover:bg-blue-800 text-white font-mono text-[10px] font-bold shadow-xs cursor-pointer">+ Profile Link</button>`;
+
       return `
         <div class="pt-2.5 mt-1 border-t border-slate-200 bg-slate-50/70 rounded-lg p-2.5 space-y-2" data-inv-key="${safeKey}" data-inv-name="${safeName}" data-inv-cat="${safeCat}" data-inv-url="${escapeHtml(purl)}" data-inv-notes="${escapeHtml(obj.crm_notes || '')}">
           <div class="flex items-center justify-between gap-2 text-[10px] font-mono text-slate-500 flex-wrap">
-            <span class="font-semibold uppercase text-slate-700">CRM Tracker</span>
-            <span>Updated: <strong class="text-slate-700">${escapeHtml(checked)}</strong></span>
+            <div class="flex items-center gap-1.5 flex-wrap">${profileCtaHtml}</div>
+            <div class="flex items-center gap-2">
+              <span>Verified: <strong class="text-slate-700">${escapeHtml(checked)}</strong></span>
+              <button type="button" onclick="saveInvestorCrmFromEl(this, { mark_checked: true })" class="text-blue-700 hover:underline font-semibold cursor-pointer">Verify Link</button>
+            </div>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
             <select onchange="saveInvestorCrmFromEl(this, { profile_stage: this.value })" class="w-full rounded-lg border px-2 py-1 text-[11px] font-semibold cursor-pointer ${getInvestorCrmStageStyle(st)}" title="CRM Profile Stage">
               <option value="" ${st === '' ? 'selected' : ''}>Stage: Not Reviewed</option>
               <option value="Viewed" ${st === 'Viewed' ? 'selected' : ''}>Viewed</option>
@@ -2059,19 +2114,72 @@
             <select onchange="saveInvestorCrmFromEl(this, { managed_by: this.value })" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-[11px] font-medium text-slate-800 cursor-pointer" title="Investor Managed By">
               ${mgrOptions.join('')}
             </select>
+            <select onchange="handleInvestorIntakeStatusChange(this, this.value)" class="w-full rounded-lg border px-2 py-1 text-[10px] font-mono cursor-pointer ${intakeCls}" title="Combined Intake Status">
+              <option value="ok" ${intakeVal === 'ok' ? 'selected' : ''}>Intake: Up to Date</option>
+              <option value="new_act" ${intakeVal === 'new_act' ? 'selected' : ''}>Intake: New Activity</option>
+              <option value="action" ${intakeVal === 'action' ? 'selected' : ''}>Intake: Action Needed</option>
+              <option value="both" ${intakeVal === 'both' ? 'selected' : ''}>Intake: New Activity + Action</option>
+            </select>
           </div>
-          <div class="flex items-center justify-between gap-1.5 flex-wrap text-[10px]">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              ${purl ? `<a href="${escapeHtml(purl)}" target="_blank" class="px-2 py-0.5 rounded bg-emerald-700 text-white font-medium hover:bg-emerald-800">Profile Link ↗</a>` : ''}
-              <button type="button" onclick="promptInvestorProfileUrlFromEl(this)" class="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 hover:bg-slate-100 font-medium cursor-pointer">${purl ? 'Edit Link' : '+ Profile Link'}</button>
-              <button type="button" onclick="saveInvestorCrmFromEl(this, { new_activity: ${!newAct} })" class="px-2 py-0.5 rounded border font-medium cursor-pointer ${newAct ? 'bg-sky-100 text-sky-900 border-sky-300' : 'bg-white text-slate-600 border-slate-300'}">${newAct ? 'Activity Logged' : 'Log Activity'}</button>
-              <button type="button" onclick="saveInvestorCrmFromEl(this, { action_needed: ${!act} })" class="px-2 py-0.5 rounded border font-medium cursor-pointer ${act ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-white text-slate-600 border-slate-300'}">${act ? 'Action Due' : 'Up to Date'}</button>
-            </div>
+          <div class="flex items-center justify-end gap-1.5 text-[10px]">
             <button type="button" onclick="promptInvestorNotesFromEl(this)" class="text-blue-700 hover:underline font-medium cursor-pointer">${obj.crm_notes ? 'Edit Note' : '+ Note'}</button>
           </div>
           ${obj.crm_notes ? `<div class="text-[10px] text-slate-600 bg-white border border-slate-200 rounded px-2 py-1 truncate" title="${escapeHtml(obj.crm_notes)}">Note: ${escapeHtml(obj.crm_notes)}</div>` : ''}
         </div>
       `;
+    }
+
+    function handleInvestorIntakeStatusChange(el, val) {
+      saveInvestorCrmFromEl(el, {
+        new_activity: (val === 'new_act' || val === 'both'),
+        action_needed: (val === 'action' || val === 'both')
+      });
+    }
+
+    function toggleAllInvestorBulk(checked) {
+      document.querySelectorAll('.inv-bulk-cb').forEach(cb => { cb.checked = checked; });
+      const topCb = document.getElementById('crmSelectAllCheckbox');
+      if (topCb) topCb.checked = checked;
+      updateInvestorBulkBar();
+    }
+
+    function updateInvestorBulkBar() {
+      const checked = Array.from(document.querySelectorAll('.inv-bulk-cb:checked'));
+      const bar = document.getElementById('inv-bulk-bar');
+      const cnt = document.getElementById('inv-bulk-count');
+      if (!bar) return;
+      if (checked.length > 0) {
+        bar.classList.remove('hidden');
+        if (cnt) cnt.innerText = `${checked.length} selected`;
+      } else {
+        bar.classList.add('hidden');
+      }
+    }
+
+    async function applyInvestorBulkAction() {
+      const keys = Array.from(document.querySelectorAll('.inv-bulk-cb:checked')).map(cb => cb.value).filter(Boolean);
+      if (!keys.length) return;
+      const stage = document.getElementById('invBulkStageSelect')?.value || '';
+      const owner = document.getElementById('invBulkOwnerSelect')?.value || '';
+      const intake = document.getElementById('invBulkIntakeSelect')?.value || '';
+      const verify = Boolean(document.getElementById('invBulkVerifyCheck')?.checked);
+      const payload = { investor_keys: keys, mark_checked: verify };
+      if (stage) payload.profile_stage = stage;
+      if (owner) payload.managed_by = owner;
+      if (intake) {
+        payload.new_activity = (intake === 'new_act' || intake === 'both');
+        payload.action_needed = (intake === 'action' || intake === 'both');
+      }
+      const res = await fetch('/api/crm/investors/bulk', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        toggleAllInvestorBulk(false);
+        loadInvestorCrmPipeline();
+      }
     }
 
     function _readCrmDataset(el) {
@@ -2170,33 +2278,49 @@
           ownerSel.innerHTML = `<option value="all">All Managers</option>` + investorCrmTeam.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
           ownerSel.value = owner;
         }
+        const bulkOwnerSel = document.getElementById('invBulkOwnerSelect');
+        if (bulkOwnerSel && bulkOwnerSel.options.length <= 1) {
+          bulkOwnerSel.innerHTML = `<option value="">Owner (no change)</option>` + investorCrmTeam.map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join('');
+        }
 
         const records = data.records || [];
         const cntEl = document.getElementById('crmPipelineCountLabel');
         if (cntEl) cntEl.innerText = `${records.length} investor CRM record${records.length === 1 ? '' : 's'}`;
 
         if (!records.length) {
-          tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-500 text-xs">No tracked investor profiles yet. Change any investor card's Stage dropdown (Viewed, Contacted, Partnered, Invested) to start tracking it here.</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="7" class="p-8 text-center text-slate-500 text-xs">No tracked investor profiles yet. Change any investor card's Stage dropdown (Viewed, Contacted, Partnered, Invested) to start tracking it here.</td></tr>`;
           return;
         }
 
         tbody.innerHTML = records.map(r => {
           const st = r.profile_stage || '';
           const mgr = r.managed_by || '';
+          const newAct = Boolean(r.new_activity);
+          const act = Boolean(r.action_needed);
+          const intakeVal = (newAct && act) ? 'both' : (newAct ? 'new_act' : (act ? 'action' : 'ok'));
+          const intakeCls = act
+            ? 'bg-rose-50 text-rose-800 border-rose-300 font-semibold'
+            : (newAct ? 'bg-sky-50 text-sky-900 border-sky-300 font-semibold' : 'bg-white text-slate-700 border-slate-300');
           const safeKey = escapeHtml(r.investor_key);
           const safeName = escapeHtml(r.investor_name);
           const safeCat = escapeHtml(r.category || '');
           const mgrOptions = [`<option value="">Unassigned</option>`].concat(
             investorCrmTeam.map(m => `<option value="${escapeHtml(m)}" ${m === mgr ? 'selected' : ''}>${escapeHtml(m)}</option>`)
           );
+          const rowCta = r.profile_url
+            ? `<a href="${escapeHtml(r.profile_url)}" target="_blank" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-900 hover:bg-slate-800 text-white font-mono text-[10px] font-bold shadow-xs">Profile Link ↗</a>
+               <button type="button" onclick="promptInvestorProfileUrlFromEl(this)" class="px-1.5 py-1 rounded bg-white border border-slate-300 text-slate-600 font-mono text-[10px] cursor-pointer">Edit</button>`
+            : `<button type="button" onclick="promptInvestorProfileUrlFromEl(this)" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-blue-700 hover:bg-blue-800 text-white font-mono text-[10px] font-bold shadow-xs cursor-pointer">+ Profile Link</button>`;
           return `
             <tr class="hover:bg-slate-50 align-top" data-inv-key="${safeKey}" data-inv-name="${safeName}" data-inv-cat="${safeCat}" data-inv-url="${escapeHtml(r.profile_url || '')}" data-inv-notes="${escapeHtml(r.crm_notes || '')}">
+              <td class="py-3 px-2.5">
+                <input type="checkbox" value="${safeKey}" onchange="updateInvestorBulkBar()" class="inv-bulk-cb accent-slate-900 rounded cursor-pointer">
+              </td>
               <td class="py-3 px-3">
                 <div class="font-bold text-slate-900 text-xs">${safeName}</div>
                 <div class="text-[10px] text-slate-500">${safeCat || 'Investor'}</div>
-                <div class="mt-1 flex items-center gap-1.5">
-                  ${r.profile_url ? `<a href="${escapeHtml(r.profile_url)}" target="_blank" class="px-2 py-0.5 rounded bg-emerald-700 text-white font-mono text-[10px] font-medium">Open Link ↗</a>` : ''}
-                  <button type="button" onclick="promptInvestorProfileUrlFromEl(this)" class="px-2 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-mono text-[10px] cursor-pointer">${r.profile_url ? 'Edit Link' : '+ Add Link'}</button>
+                <div class="mt-1.5 flex items-center gap-1.5 flex-wrap">
+                  ${rowCta}
                 </div>
               </td>
               <td class="py-3 px-3">
@@ -2214,14 +2338,16 @@
                 </select>
               </td>
               <td class="py-3 px-3 font-mono text-[11px] text-slate-700">
-                <div>${escapeHtml((r.last_checked || '').slice(0, 16) || '—')}</div>
-                <button type="button" onclick="saveInvestorCrmFromEl(this, { mark_checked: true })" class="text-[10px] text-blue-700 hover:underline font-medium cursor-pointer mt-1">Stamp Checked</button>
+                <div>${escapeHtml(formatDateDDMMMYYYY(r.last_checked))}</div>
+                <button type="button" onclick="saveInvestorCrmFromEl(this, { mark_checked: true })" class="text-[10px] text-blue-700 hover:underline font-semibold cursor-pointer mt-1">Verify Link</button>
               </td>
               <td class="py-3 px-3">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <button type="button" onclick="saveInvestorCrmFromEl(this, { new_activity: ${!r.new_activity} })" class="px-2 py-0.5 rounded border text-[10px] font-medium cursor-pointer ${r.new_activity ? 'bg-sky-100 text-sky-900 border-sky-300' : 'bg-white text-slate-600 border-slate-300'}">${r.new_activity ? 'Activity Logged' : 'Log Activity'}</button>
-                  <button type="button" onclick="saveInvestorCrmFromEl(this, { action_needed: ${!r.action_needed} })" class="px-2 py-0.5 rounded border text-[10px] font-medium cursor-pointer ${r.action_needed ? 'bg-rose-100 text-rose-800 border-rose-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}">${r.action_needed ? 'Action Due' : 'Up to Date'}</button>
-                </div>
+                <select onchange="handleInvestorIntakeStatusChange(this, this.value)" class="rounded-lg border px-2 py-1 text-[11px] font-mono cursor-pointer ${intakeCls}" title="Combined Intake Status">
+                  <option value="ok" ${intakeVal === 'ok' ? 'selected' : ''}>Intake: Up to Date</option>
+                  <option value="new_act" ${intakeVal === 'new_act' ? 'selected' : ''}>Intake: New Activity</option>
+                  <option value="action" ${intakeVal === 'action' ? 'selected' : ''}>Intake: Action Needed</option>
+                  <option value="both" ${intakeVal === 'both' ? 'selected' : ''}>Intake: New Activity + Action</option>
+                </select>
               </td>
               <td class="py-3 px-3 max-w-xs">
                 <div class="text-xs text-slate-700">${escapeHtml(r.crm_notes || 'No notes yet')}</div>

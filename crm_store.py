@@ -232,6 +232,56 @@ def upsert_investor_crm(
     return curr
 
 
+def bulk_upsert_investor_crm(
+    investor_keys: List[str],
+    profile_stage: Optional[str] = None,
+    managed_by: Optional[str] = None,
+    new_activity: Optional[bool] = None,
+    action_needed: Optional[bool] = None,
+    mark_checked: bool = False,
+    db_path: str = CRM_DB_PATH,
+) -> Dict[str, Any]:
+    """Bulk updates CRM fields for multiple tracked investor keys."""
+    init_investor_crm_db(db_path)
+    if profile_stage is not None and profile_stage != "" and profile_stage not in INVESTOR_PROFILE_STAGES:
+        raise ValueError(f"Invalid investor profile stage '{profile_stage}'.")
+
+    clean_keys = [normalize_investor_key(k) for k in (investor_keys or []) if str(k).strip()]
+    if not clean_keys:
+        return {"updated": 0}
+
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn = sqlite3.connect(db_path, timeout=30.0)
+    updated = 0
+    for key in clean_keys:
+        row = conn.execute("SELECT investor_name FROM investor_crm WHERE investor_key = ?", (key,)).fetchone()
+        if not row:
+            continue
+        sets: List[str] = ["updated_at = ?"]
+        params: List[Any] = [now_str]
+        if profile_stage is not None:
+            sets.append("profile_stage = ?")
+            params.append(profile_stage)
+        if managed_by is not None:
+            sets.append("managed_by = ?")
+            params.append(managed_by.strip())
+        if new_activity is not None:
+            sets.append("new_activity = ?")
+            params.append(1 if new_activity else 0)
+        if action_needed is not None:
+            sets.append("action_needed = ?")
+            params.append(1 if action_needed else 0)
+        if mark_checked:
+            sets.append("last_checked = ?")
+            params.append(now_str)
+        params.append(key)
+        conn.execute(f"UPDATE investor_crm SET {', '.join(sets)} WHERE investor_key = ?", params)
+        updated += 1
+    conn.commit()
+    conn.close()
+    return {"updated": updated}
+
+
 def attach_crm_to_item(item: Dict[str, Any], crm_map: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
     raw_id = str(item.get("id") or "")
     name = str(item.get("name") or item.get("fund_or_network_name") or "")

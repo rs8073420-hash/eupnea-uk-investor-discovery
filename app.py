@@ -29,6 +29,7 @@ from crm_store import (
     get_all_crm_map,
     list_crm_records,
     upsert_investor_crm,
+    bulk_upsert_investor_crm,
     attach_crm_to_item,
     CRM_TEAM_MEMBERS,
     INVESTOR_PROFILE_STAGES,
@@ -105,6 +106,15 @@ class InvestorCRMUpdateRequest(BaseModel):
     mark_checked: Optional[bool] = True
 
 
+class InvestorCRMBulkRequest(BaseModel):
+    investor_keys: List[str]
+    profile_stage: Optional[str] = None
+    managed_by: Optional[str] = None
+    new_activity: Optional[bool] = None
+    action_needed: Optional[bool] = None
+    mark_checked: Optional[bool] = False
+
+
 @app.get("/api/crm/team")
 async def get_crm_team():
     return {
@@ -142,6 +152,23 @@ async def update_investor_crm(payload: InvestorCRMUpdateRequest):
         )
         all_data = list_crm_records()
         return {"status": "success", "record": record, "summary": all_data["summary"]}
+    except ValueError as e:
+        return {"status": "error", "message": str(e)}
+
+
+@app.post("/api/crm/investors/bulk")
+async def bulk_update_investor_crm(payload: InvestorCRMBulkRequest):
+    try:
+        res = bulk_upsert_investor_crm(
+            investor_keys=payload.investor_keys,
+            profile_stage=payload.profile_stage,
+            managed_by=payload.managed_by,
+            new_activity=payload.new_activity,
+            action_needed=payload.action_needed,
+            mark_checked=bool(payload.mark_checked),
+        )
+        all_data = list_crm_records()
+        return {"status": "success", **res, "summary": all_data["summary"]}
     except ValueError as e:
         return {"status": "error", "message": str(e)}
 
