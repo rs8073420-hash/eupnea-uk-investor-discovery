@@ -38,11 +38,12 @@ from crm_store import (
 init_investor_crm_db()
 
 try:
-    from investor_search_refinement_engine import search_refinement_engine, RefinedPlatformFilter
+    from investor_search_refinement_engine import search_refinement_engine, RefinedPlatformFilter, DEFAULT_POINT_WEIGHTS
 except (ImportError, Exception) as _eng_err:
     print(f"[REFINEMENT ENGINE NOTICE] {type(_eng_err).__name__}: {_eng_err}")
     search_refinement_engine = None
     RefinedPlatformFilter = None
+    DEFAULT_POINT_WEIGHTS = {"sector": 25, "stage": 20, "ticket": 20, "market": 15, "seis_eis": 10, "experience": 10}
 
 app = FastAPI(title="Eupnea Early-Stage UK Investor Discovery Engine (£50K - £500K)")
 
@@ -569,17 +570,54 @@ async def api_refined_search(request: Request):
     if isinstance(sectors_raw, str):
         sectors = [s.strip() for s in sectors_raw.split(",") if s.strip()]
     elif isinstance(sectors_raw, list):
-        sectors = sectors_raw
+        sectors = [str(s).strip() for s in sectors_raw if str(s).strip()]
     else:
-        sectors = ["B2B SaaS", "Enterprise AI"]
+        sectors = ["All"]
 
-    stage = str(payload.get("stage", "Seed"))
+    custom_industry = str(payload.get("custom_industry", "") or "").strip()
+    origination_market = str(payload.get("origination_market", "Global") or "Global").strip()
+    target_market = str(payload.get("target_market", "UK") or "UK").strip()
+    investor_type = str(payload.get("investor_type", "All") or "All").strip()
+    stage = str(payload.get("stage", "Seed") or "Seed").strip()
+
+    rev_raw = payload.get("revenue_generating", None)
+    if isinstance(rev_raw, bool):
+        revenue_generating = rev_raw
+    elif str(rev_raw).lower() in ("true", "1", "yes"):
+        revenue_generating = True
+    elif str(rev_raw).lower() in ("false", "0", "no"):
+        revenue_generating = False
+    else:
+        revenue_generating = None
+
     try:
         target_raise = int(payload.get("target_raise_gbp", 1000000))
     except (ValueError, TypeError):
         target_raise = 1000000
-    
-    uk_tax_only = str(payload.get("uk_tax_relief_only", "true")).lower() in ("true", "1", "yes")
+
+    try:
+        min_prior_investments = max(0, int(payload.get("min_prior_investments", 0)))
+    except (ValueError, TypeError):
+        min_prior_investments = 0
+
+    try:
+        top_n = max(0, int(payload.get("top_n", payload.get("limit", 50))))
+    except (ValueError, TypeError):
+        top_n = 50
+
+    uk_tax_only = str(payload.get("uk_tax_relief_only", "false")).lower() in ("true", "1", "yes")
+    startup_wants_seis_eis = str(payload.get("startup_wants_seis_eis", "true")).lower() in ("true", "1", "yes")
+
+    pw_raw = payload.get("point_weights")
+    point_weights = dict(DEFAULT_POINT_WEIGHTS)
+    if isinstance(pw_raw, dict):
+        for k in DEFAULT_POINT_WEIGHTS:
+            if k in pw_raw:
+                try:
+                    point_weights[k] = max(0, int(pw_raw[k]))
+                except (ValueError, TypeError):
+                    pass
+
     competitors_raw = payload.get("exclude_competitor_backers", [])
     if isinstance(competitors_raw, str):
         competitors = [c.strip() for c in competitors_raw.split(",") if c.strip()]
@@ -587,28 +625,44 @@ async def api_refined_search(request: Request):
         competitors = competitors_raw
 
     filter_criteria = RefinedPlatformFilter(
-        sectors=sectors,
+        sectors=sectors or ["All"],
+        custom_industry=custom_industry,
+        origination_market=origination_market,
         stage=stage,
+        revenue_generating=revenue_generating,
         target_raise_gbp=target_raise,
         uk_tax_relief_only=uk_tax_only,
+        startup_wants_seis_eis=startup_wants_seis_eis,
+        top_n=top_n,
+        target_market=target_market,
+        investor_type=investor_type,
+        min_prior_investments=min_prior_investments,
         exclude_competitor_backers=competitors,
+        point_weights=point_weights,
     )
     results = search_refinement_engine.execute_refined_search(filter_criteria)
     exclude_crm = str(payload.get("exclude_active_crm", "false")).lower() in ("true", "1", "yes")
     crm_map = get_all_crm_map()
-    limit = int(payload.get("limit", 250))
     enriched_investors = [attach_crm_to_item(r.dict(), crm_map) for r in results]
     excluded_crm_count = 0
     if exclude_crm:
         filtered_out = [inv for inv in enriched_investors if inv.get("profile_stage") in INVESTOR_PROFILE_STAGES]
         excluded_crm_count = len(filtered_out)
         enriched_investors = [inv for inv in enriched_investors if inv.get("profile_stage") not in INVESTOR_PROFILE_STAGES]
+
+    total_matched = len(enriched_investors)
+    sliced = enriched_investors[:top_n] if top_n > 0 else enriched_investors
     return {
         "status": "success",
-        "total_matched": len(enriched_investors),
+        "total_matched": total_matched,
+        "returned_count": len(sliced),
+        "top_n": top_n,
         "excluded_crm_count": excluded_crm_count,
         "criteria": filter_criteria.dict(),
-        "investors": enriched_investors[:limit],
+        "point_weights": point_weights,
+        "default_point_weights": DEFAULT_POINT_WEIGHTS,
+        "available_sectors": search_refinement_engine.get_available_sectors(),
+        "investors": sliced,
         "team_members": CRM_TEAM_MEMBERS,
         "profile_stages": list(INVESTOR_PROFILE_STAGES),
     }

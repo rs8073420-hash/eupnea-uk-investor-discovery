@@ -232,60 +232,199 @@
               </div>
             </div>
 
-            <!-- Filter Bar -->
-            <div class="pt-5 border-t border-slate-200 grid grid-cols-1 md:grid-cols-4 gap-4">
-              <!-- Sector Multi-Pills -->
-              <div class="md:col-span-2 space-y-2">
-                <label class="text-xs font-semibold text-slate-700 block">1. Focus Sectors</label>
-                <div class="flex flex-wrap gap-1.5" id="refinedSectorPills">
-                  <span onclick="toggleSectorPill(this)" data-sector="B2B SaaS" class="sector-pill sector-pill-active px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white border border-slate-900 cursor-pointer transition">B2B SaaS</span>
-                  <span onclick="toggleSectorPill(this)" data-sector="Enterprise AI" class="sector-pill sector-pill-active px-3 py-1 rounded-lg text-xs font-semibold bg-slate-900 text-white border border-slate-900 cursor-pointer transition">Enterprise AI</span>
-                  <span onclick="toggleSectorPill(this)" data-sector="HealthTech" class="sector-pill px-3 py-1 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer transition">HealthTech</span>
-                  <span onclick="toggleSectorPill(this)" data-sector="FinTech" class="sector-pill px-3 py-1 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer transition">FinTech</span>
-                  <span onclick="toggleSectorPill(this)" data-sector="DeepTech" class="sector-pill px-3 py-1 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer transition">DeepTech</span>
-                  <span onclick="toggleSectorPill(this)" data-sector="Climate Tech" class="sector-pill px-3 py-1 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-300 hover:bg-slate-50 cursor-pointer transition">Climate</span>
+            <!-- 3 Distinct Filter Groups: Startup | Round | Investor -->
+            <div class="pt-5 border-t border-slate-200 space-y-4">
+              <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+                <!-- GROUP 1: STARTUP FILTERS -->
+                <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-blue-800">1. Startup Filters</span>
+                    <span class="text-[10px] text-slate-500">Profile &amp; Origin</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[11px] font-semibold text-slate-700 block mb-1">Sectors</label>
+                      <select id="refinedSectorSelect" onchange="executeRefinedSearchInUI()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-700">
+                        <option value="All" selected>All Sectors</option>
+                        <option value="B2B SaaS">B2B SaaS</option>
+                        <option value="Enterprise AI">Enterprise AI</option>
+                        <option value="DeepTech">DeepTech</option>
+                        <option value="FinTech">FinTech</option>
+                        <option value="HealthTech">HealthTech</option>
+                        <option value="Climate Tech">Climate Tech</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="text-[11px] font-semibold text-slate-700 block mb-1">Origination Market</label>
+                      <select id="refinedOriginationMarket" onchange="executeRefinedSearchInUI()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-700" title="Startup domicile / origination country or region">
+                        <option value="Global" selected>Any / Global</option>
+                        <option value="India">India</option>
+                        <option value="UK">UK</option>
+                        <option value="Europe">Europe</option>
+                        <option value="US">US</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Custom Industry / Keywords (Any Sector)</label>
+                    <input type="text" id="refinedCustomIndustryInput" onchange="executeRefinedSearchInUI()" placeholder="e.g. Space Economy, Aerospace, Orbital..." class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-700">
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[11px] font-semibold text-slate-700 block mb-1">Stage</label>
+                      <select id="refinedStageSelect" onchange="executeRefinedSearchInUI()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-700">
+                        <option value="Pre-Seed">Pre-Seed</option>
+                        <option value="Seed" selected>Seed</option>
+                        <option value="Series A">Series A</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="text-[11px] font-semibold text-slate-700 block mb-1">Revenue Status</label>
+                      <select id="refinedRevenueSelect" onchange="executeRefinedSearchInUI()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-700">
+                        <option value="" selected>Any Traction</option>
+                        <option value="true">Revenue Generating</option>
+                        <option value="false">Pre-Revenue</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- GROUP 2: ROUND FILTERS -->
+                <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-teal-800">2. Round Filters</span>
+                    <span class="text-[10px] text-slate-500">Raise &amp; Tax Scheme</span>
+                  </div>
+                  <div>
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Target Raise (£ GBP)</label>
+                    <input type="number" id="refinedTargetRaise" value="1000000" step="50000" onchange="executeRefinedSearchInUI()" placeholder="£1,000,000" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-700">
+                  </div>
+                  <div>
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">UK SEIS / EIS Scheme</label>
+                    <select id="refinedSeisModeSelect" onchange="handleSeisModeChange(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-700">
+                      <option value="preferred" selected>SEIS/EIS Preferred (Score Boost)</option>
+                      <option value="required">SEIS/EIS Strictly Required Only</option>
+                      <option value="opt_out">Startup Opts Out (0 SEIS/EIS Points)</option>
+                    </select>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[11px] font-semibold text-slate-700 block mb-1">Return Top N</label>
+                      <select id="refinedTopNSelect" onchange="handleTopNSelectChange(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-700">
+                        <option value="5">Top 5 Best Fit</option>
+                        <option value="10">Top 10 Best Fit</option>
+                        <option value="20">Top 20 Best Fit</option>
+                        <option value="50" selected>Top 50 Best Fit</option>
+                        <option value="0">All Matched</option>
+                        <option value="custom">Custom N...</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="text-[11px] font-semibold text-slate-700 block mb-1">Custom N</label>
+                      <input type="number" id="refinedTopNCustom" value="50" min="1" max="500" onchange="executeRefinedSearchInUI()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-700">
+                    </div>
+                  </div>
+                </div>
+
+                <!-- GROUP 3: INVESTOR FILTERS -->
+                <div class="bg-slate-50/80 border border-slate-200 rounded-xl p-3.5 space-y-2.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-800">3. Investor Filters</span>
+                    <span class="text-[10px] text-slate-500">Mandate &amp; Experience</span>
+                  </div>
+                  <div class="grid grid-cols-2 gap-2">
+                    <div>
+                      <label class="text-[11px] font-semibold text-slate-700 block mb-1">Target Market</label>
+                      <select id="refinedTargetMarket" onchange="executeRefinedSearchInUI()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-700" title="Market where the investor deploys capital">
+                        <option value="UK" selected>UK</option>
+                        <option value="Europe">Europe</option>
+                        <option value="India">India</option>
+                        <option value="US">US</option>
+                        <option value="Global">Global (All)</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label class="text-[11px] font-semibold text-slate-700 block mb-1">Classification</label>
+                      <select id="refinedInvestorTypeSelect" onchange="executeRefinedSearchInUI()" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-700">
+                        <option value="All" selected>All Types</option>
+                        <option value="Institutional VC">Institutional VC</option>
+                        <option value="UK Angel">UK Angel</option>
+                        <option value="Angel Network">Angel Network / Syndicate</option>
+                        <option value="Family Office">Family Office</option>
+                        <option value="Match Platform">Match Platform</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div>
+                    <label class="text-[11px] font-semibold text-slate-700 block mb-1">Prior Investments (Track Record)</label>
+                    <select id="refinedMinInvestmentsSelect" onchange="executeRefinedSearchInUI()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-700">
+                      <option value="0" selected>All Investors (Any Portfolio Size)</option>
+                      <option value="3">Active Backers (3+ Startups)</option>
+                      <option value="5">Serial Pre-Seed / Seed (5+ Startups)</option>
+                      <option value="10">High-Volume Lead (10+ Startups)</option>
+                    </select>
+                  </div>
+                  <div class="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
+                    <input type="text" id="refinedCompetitorsInput" onchange="executeRefinedSearchInUI()" placeholder="Exclude portfolio co. (e.g. Wise)" class="flex-1 min-w-[130px] bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-700">
+                    <label class="flex items-center gap-1.5 cursor-pointer" title="Hide investors already marked Viewed, Contacted, Partnered, or Invested">
+                      <input type="checkbox" id="refinedExcludeCrmCheckbox" onchange="executeRefinedSearchInUI()" class="rounded border-slate-300 text-emerald-700">
+                      <span class="text-[11px] text-emerald-800 font-medium">Hide Active CRM</span>
+                    </label>
+                  </div>
                 </div>
               </div>
 
-              <!-- Stage & Target Raise -->
-              <div class="space-y-2">
-                <label class="text-xs font-semibold text-slate-700 block">2. Stage &amp; Target Raise (£)</label>
-                <div class="grid grid-cols-2 gap-2">
-                  <select id="refinedStageSelect" onchange="executeRefinedSearchInUI()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-700">
-                    <option value="Pre-Seed">Pre-Seed</option>
-                    <option value="Seed" selected>Seed</option>
-                    <option value="Series A">Series A</option>
-                  </select>
-                  <input type="number" id="refinedTargetRaise" value="1000000" step="50000" onchange="executeRefinedSearchInUI()" placeholder="£1,000,000" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-700">
+              <!-- Editable 6-Filter Point System -->
+              <div class="bg-slate-900 text-white rounded-xl p-3.5 space-y-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex items-center gap-2">
+                    <span class="text-[10px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">Editable Point System (6 Filters)</span>
+                    <span id="pointSystemTotalLabel" class="text-[11px] font-mono text-slate-300">Total Weight: 100 pts (normalised to 0–100%)</span>
+                  </div>
+                  <div class="flex items-center gap-2">
+                    <button type="button" onclick="resetPointWeights()" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-medium text-slate-200 cursor-pointer">Reset Defaults</button>
+                    <button type="button" onclick="executeRefinedSearchInUI()" class="px-3 py-1 rounded bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-[11px] cursor-pointer">Recalculate Scores</button>
+                  </div>
                 </div>
-              </div>
-
-              <!-- Tax Relief & CRM Exclusions -->
-              <div class="space-y-2">
-                <label class="text-xs font-semibold text-slate-700 block">3. Eligibility &amp; Exclusions</label>
-                <div class="flex items-center gap-3 flex-wrap">
-                  <label class="flex items-center gap-1.5 cursor-pointer" title="Uncheck to also show cross-border European & global syndicates">
-                    <input type="checkbox" id="refinedTaxOnlyCheckbox" checked onchange="executeRefinedSearchInUI()" class="rounded border-slate-300 text-blue-700">
-                    <span class="text-xs text-slate-700 font-medium">UK SEIS/EIS Only</span>
+                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 text-xs">
+                  <label class="bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-slate-200">1. Sector</span>
+                    <input type="number" id="ptWeightSector" value="25" min="0" max="100" onchange="updatePointTotalLabel()" class="w-12 bg-slate-950 border border-slate-600 rounded px-1.5 py-0.5 text-right font-mono text-xs text-white">
                   </label>
-                  <label class="flex items-center gap-1.5 cursor-pointer" title="Hide investors already marked Viewed, Contacted, Partnered, or Invested">
-                    <input type="checkbox" id="refinedExcludeCrmCheckbox" onchange="executeRefinedSearchInUI()" class="rounded border-slate-300 text-emerald-700">
-                    <span class="text-xs text-emerald-800 font-medium">Hide Active CRM</span>
+                  <label class="bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-slate-200">2. Stage</span>
+                    <input type="number" id="ptWeightStage" value="20" min="0" max="100" onchange="updatePointTotalLabel()" class="w-12 bg-slate-950 border border-slate-600 rounded px-1.5 py-0.5 text-right font-mono text-xs text-white">
+                  </label>
+                  <label class="bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-slate-200">3. Ticket</span>
+                    <input type="number" id="ptWeightTicket" value="20" min="0" max="100" onchange="updatePointTotalLabel()" class="w-12 bg-slate-950 border border-slate-600 rounded px-1.5 py-0.5 text-right font-mono text-xs text-white">
+                  </label>
+                  <label class="bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-slate-200">4. Market</span>
+                    <input type="number" id="ptWeightMarket" value="15" min="0" max="100" onchange="updatePointTotalLabel()" class="w-12 bg-slate-950 border border-slate-600 rounded px-1.5 py-0.5 text-right font-mono text-xs text-white">
+                  </label>
+                  <label class="bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-slate-200">5. SEIS/EIS</span>
+                    <input type="number" id="ptWeightSeisEis" value="10" min="0" max="100" onchange="updatePointTotalLabel()" class="w-12 bg-slate-950 border border-slate-600 rounded px-1.5 py-0.5 text-right font-mono text-xs text-white">
+                  </label>
+                  <label class="bg-slate-800/90 border border-slate-700 rounded-lg px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <span class="text-[11px] text-slate-200">6. Track Rec.</span>
+                    <input type="number" id="ptWeightExperience" value="10" min="0" max="100" onchange="updatePointTotalLabel()" class="w-12 bg-slate-950 border border-slate-600 rounded px-1.5 py-0.5 text-right font-mono text-xs text-white">
                   </label>
                 </div>
-                <input type="text" id="refinedCompetitorsInput" onchange="executeRefinedSearchInUI()" placeholder="Exclude portfolio company (e.g. Wise)" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-blue-700">
               </div>
             </div>
           </div>
 
           <!-- Results Header -->
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2.5 flex-wrap">
               <h3 class="text-sm font-bold text-slate-900">Matched Investors &amp; Syndicates</h3>
               <span id="refinedMatchedCount" class="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-800 border border-blue-200">179 Matched</span>
             </div>
             <div class="text-xs text-slate-500">
-              Ranked by overall fit score (0–100%). Uncheck "UK SEIS/EIS Only" to include cross-border syndicates.
+              Ranked by editable 6-filter fit score (0–100%). Use Top N to narrow down to the best 5, 10, or 20 investors.
             </div>
           </div>
 
@@ -1591,6 +1730,43 @@
       executeRefinedSearchInUI();
     }
 
+    let refinedSectorsPopulated = false;
+
+    function updatePointTotalLabel() {
+      const ids = ['ptWeightSector', 'ptWeightStage', 'ptWeightTicket', 'ptWeightMarket', 'ptWeightSeisEis', 'ptWeightExperience'];
+      const total = ids.reduce((acc, id) => acc + Math.max(0, parseInt(document.getElementById(id)?.value || '0', 10) || 0), 0);
+      const lbl = document.getElementById('pointSystemTotalLabel');
+      if (lbl) lbl.innerText = `Total Weight: ${total} pts (normalised to 0–100%)`;
+    }
+
+    function resetPointWeights() {
+      const defaults = { ptWeightSector: 25, ptWeightStage: 20, ptWeightTicket: 20, ptWeightMarket: 15, ptWeightSeisEis: 10, ptWeightExperience: 10 };
+      Object.entries(defaults).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el) el.value = val;
+      });
+      updatePointTotalLabel();
+      executeRefinedSearchInUI();
+    }
+
+    function handleSeisModeChange(val) {
+      const seisInput = document.getElementById('ptWeightSeisEis');
+      if (seisInput) {
+        if (val === 'opt_out') seisInput.value = 0;
+        else if (parseInt(seisInput.value || '0', 10) === 0) seisInput.value = 10;
+      }
+      updatePointTotalLabel();
+      executeRefinedSearchInUI();
+    }
+
+    function handleTopNSelectChange(val) {
+      const customEl = document.getElementById('refinedTopNCustom');
+      if (customEl && val !== 'custom') {
+        customEl.value = val;
+      }
+      executeRefinedSearchInUI();
+    }
+
     async function executeRefinedSearchInUI() {
       const container = document.getElementById('refinedResultsGrid');
       const countBadge = document.getElementById('refinedMatchedCount');
@@ -1599,21 +1775,47 @@
 
       container.innerHTML = '<div class="col-span-full py-12 text-center text-slate-500 text-xs"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Updating investor matches...</div>';
 
-      const sectors = Array.from(document.querySelectorAll('.sector-pill-active')).map(p => p.dataset.sector);
-      const stage = document.getElementById('refinedStageSelect') ? document.getElementById('refinedStageSelect').value : 'Seed';
-      const targetRaise = parseInt(document.getElementById('refinedTargetRaise') ? document.getElementById('refinedTargetRaise').value : '1000000');
-      const ukTaxOnly = document.getElementById('refinedTaxOnlyCheckbox') ? document.getElementById('refinedTaxOnlyCheckbox').checked : true;
-      const excludeCrm = document.getElementById('refinedExcludeCrmCheckbox') ? document.getElementById('refinedExcludeCrmCheckbox').checked : false;
-      const competitors = (document.getElementById('refinedCompetitorsInput') ? document.getElementById('refinedCompetitorsInput').value : '').split(',').map(s => s.trim()).filter(Boolean);
+      const selectedSector = document.getElementById('refinedSectorSelect')?.value || 'All';
+      const customIndustry = (document.getElementById('refinedCustomIndustryInput')?.value || '').trim();
+      const originationMarket = document.getElementById('refinedOriginationMarket')?.value || 'Global';
+      const stage = document.getElementById('refinedStageSelect')?.value || 'Seed';
+      const revVal = document.getElementById('refinedRevenueSelect')?.value || '';
+      const targetRaise = parseInt(document.getElementById('refinedTargetRaise')?.value || '1000000', 10) || 1000000;
+      const seisMode = document.getElementById('refinedSeisModeSelect')?.value || 'preferred';
+      const topNSelect = document.getElementById('refinedTopNSelect')?.value || '50';
+      const topNCustom = parseInt(document.getElementById('refinedTopNCustom')?.value || '50', 10);
+      const topN = topNSelect === 'custom' ? (isNaN(topNCustom) ? 50 : Math.max(0, topNCustom)) : (parseInt(topNSelect, 10) || 0);
+      const targetMarket = document.getElementById('refinedTargetMarket')?.value || 'UK';
+      const investorType = document.getElementById('refinedInvestorTypeSelect')?.value || 'All';
+      const minPrior = parseInt(document.getElementById('refinedMinInvestmentsSelect')?.value || '0', 10) || 0;
+      const excludeCrm = Boolean(document.getElementById('refinedExcludeCrmCheckbox')?.checked);
+      const competitors = (document.getElementById('refinedCompetitorsInput')?.value || '').split(',').map(s => s.trim()).filter(Boolean);
+
+      const pointWeights = {
+        sector: Math.max(0, parseInt(document.getElementById('ptWeightSector')?.value || '25', 10) || 0),
+        stage: Math.max(0, parseInt(document.getElementById('ptWeightStage')?.value || '20', 10) || 0),
+        ticket: Math.max(0, parseInt(document.getElementById('ptWeightTicket')?.value || '20', 10) || 0),
+        market: Math.max(0, parseInt(document.getElementById('ptWeightMarket')?.value || '15', 10) || 0),
+        seis_eis: Math.max(0, parseInt(document.getElementById('ptWeightSeisEis')?.value || '10', 10) || 0),
+        experience: Math.max(0, parseInt(document.getElementById('ptWeightExperience')?.value || '10', 10) || 0),
+      };
 
       const payload = {
-        sectors: sectors.length ? sectors : ['B2B SaaS', 'Enterprise AI'],
+        sectors: [selectedSector],
+        custom_industry: customIndustry,
+        origination_market: originationMarket,
         stage: stage,
+        revenue_generating: revVal === '' ? null : (revVal === 'true'),
         target_raise_gbp: targetRaise,
-        uk_tax_relief_only: ukTaxOnly,
+        uk_tax_relief_only: seisMode === 'required',
+        startup_wants_seis_eis: seisMode !== 'opt_out',
+        top_n: topN,
+        target_market: targetMarket,
+        investor_type: investorType,
+        min_prior_investments: minPrior,
         exclude_active_crm: excludeCrm,
         exclude_competitor_backers: competitors,
-        limit: 250
+        point_weights: pointWeights,
       };
 
       try {
@@ -1625,15 +1827,41 @@
         const d = await res.json();
         refinedSearchData = d.investors || [];
 
-        if (countBadge) countBadge.innerText = `${d.total_matched ?? refinedSearchData.length} Matched`;
-        if (headerBadge) headerBadge.innerText = `${d.total_matched ?? refinedSearchData.length}`;
+        if (!refinedSectorsPopulated && Array.isArray(d.available_sectors) && d.available_sectors.length) {
+          const secSel = document.getElementById('refinedSectorSelect');
+          if (secSel) {
+            const curr = secSel.value || 'All';
+            secSel.innerHTML = `<option value="All">All Sectors</option>` + d.available_sectors.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+            secSel.value = curr;
+            refinedSectorsPopulated = true;
+          }
+        }
+
+        const totalMatched = d.total_matched ?? refinedSearchData.length;
+        const shown = refinedSearchData.length;
+        if (countBadge) countBadge.innerText = shown < totalMatched ? `Showing Top ${shown} of ${totalMatched} Matched` : `${totalMatched} Matched`;
+        if (headerBadge) headerBadge.innerText = `${totalMatched}`;
 
         if (!refinedSearchData.length) {
-          container.innerHTML = '<div class="col-span-full py-12 text-center text-slate-500 bg-white rounded-xl border border-slate-200 text-xs">No investors matched those constraints. Try selecting more sectors or unchecking "UK SEIS/EIS Only".</div>';
+          container.innerHTML = '<div class="col-span-full py-12 text-center text-slate-500 bg-white rounded-xl border border-slate-200 text-xs">No investors matched those constraints. Try adjusting Sector, Target Market, or SEIS/EIS filters.</div>';
           return;
         }
 
-        container.innerHTML = refinedSearchData.map(inv => `
+        container.innerHTML = refinedSearchData.map(inv => {
+          const bd = inv.score_breakdown || {};
+          const bdPills = Object.values(bd).map(item => {
+            const pct = item.max > 0 ? (item.earned / item.max) : 1;
+            const cls = item.max === 0
+              ? 'bg-slate-100 text-slate-500 border-slate-200'
+              : (pct >= 0.8 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : (pct >= 0.4 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200'));
+            return `<span class="px-1.5 py-0.5 rounded border font-mono text-[9px] ${cls}">${escapeHtml(item.label)}: ${item.earned}/${item.max}</span>`;
+          }).join('');
+          const portCount = inv.prior_investments_count ?? 0;
+          const portSample = Array.isArray(inv.portfolio_sample) && inv.portfolio_sample.length
+            ? ` (${inv.portfolio_sample.slice(0, 3).map(escapeHtml).join(', ')})`
+            : '';
+
+          return `
           <div class="bg-white rounded-xl p-5 border border-slate-200 hover:border-blue-300 transition flex flex-col justify-between space-y-3.5 shadow-xs">
             <div>
               <div class="flex items-start justify-between gap-2.5">
@@ -1650,13 +1878,17 @@
                 </div>
               </div>
 
-              <div class="mt-3 p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-slate-700 leading-relaxed">
-                ${escapeHtml(inv.thesis_synergy_reason || 'Aligned with early-stage UK/European criteria.')}
-              </div>
-
               <div class="mt-2.5 flex items-center gap-1.5 flex-wrap">
                 <span class="text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">${escapeHtml(inv.uk_tax_relief || 'Verified Investor')}</span>
+                <span class="text-[10px] font-mono font-semibold px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200" title="Prior startup investments tracked">${portCount} startups backed</span>
               </div>
+
+              <div class="mt-2.5 p-2.5 rounded-lg bg-slate-50 border border-slate-200/80 text-xs text-slate-700 leading-relaxed space-y-1.5">
+                <div>${escapeHtml(inv.thesis_synergy_reason || 'Aligned with early-stage UK/European criteria.')}</div>
+                ${portSample ? `<div class="text-[10px] text-slate-500"><strong>Portfolio:</strong>${portSample}</div>` : ''}
+              </div>
+
+              ${bdPills ? `<div class="mt-2 flex flex-wrap gap-1">${bdPills}</div>` : ''}
             </div>
 
             <div class="border-t border-slate-100 pt-3 flex items-center justify-between gap-2">
@@ -1680,7 +1912,8 @@
 
             ${buildInvestorCrmBarHtml(inv.investor_key || inv.fund_or_network_name, inv.fund_or_network_name, inv.category || '', inv)}
           </div>
-        `).join('');
+        `;
+        }).join('');
       } catch (err) {
         console.error("Refined search error:", err);
         container.innerHTML = `<div class="col-span-full py-10 text-center text-rose-700 bg-rose-50 rounded-xl border border-rose-200 text-xs">Failed to load matches: ${escapeHtml(err.message)}</div>`;
