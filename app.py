@@ -12,7 +12,7 @@ import json
 import csv
 import io
 import time
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Body
 from fastapi.responses import HTMLResponse, StreamingResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -601,9 +601,9 @@ async def api_refined_search(request: Request):
         min_prior_investments = 0
 
     try:
-        top_n = max(0, int(payload.get("top_n", payload.get("limit", 50))))
+        top_n = max(0, int(payload.get("top_n", payload.get("limit", 20))))
     except (ValueError, TypeError):
-        top_n = 50
+        top_n = 20
 
     uk_tax_only = str(payload.get("uk_tax_relief_only", "false")).lower() in ("true", "1", "yes")
     startup_wants_seis_eis = str(payload.get("startup_wants_seis_eis", "true")).lower() in ("true", "1", "yes")
@@ -666,6 +666,134 @@ async def api_refined_search(request: Request):
         "team_members": CRM_TEAM_MEMBERS,
         "profile_stages": list(INVESTOR_PROFILE_STAGES),
     }
+
+
+@app.post("/api/investors/top20-benchmark")
+async def api_top20_benchmark(payload: Dict[str, Any] = Body(default={})):
+    """Tests 2-3 real UK cohort startup examples or a custom startup brief and returns strictly Top 20 most suitable investors."""
+    if not search_refinement_engine:
+        raise HTTPException(status_code=503, detail="Search engine not initialized")
+
+    default_examples = [
+        {
+            "startup_name": "Cohort Benchmark 1 · UK CleanTech Pre-Seed (£400k SEIS/EIS)",
+            "sectors": ["ClimateTech"],
+            "custom_industry": "CleanTech, Decarbonisation, Carbon Accounting",
+            "origination_market": "UK",
+            "stage": "Pre-Seed",
+            "revenue_generating": False,
+            "target_raise_gbp": 400000,
+            "uk_tax_relief_only": False,
+            "startup_wants_seis_eis": True,
+            "target_market": "UK",
+            "investor_type": "All",
+        },
+        {
+            "startup_name": "Cohort Benchmark 2 · UK B2B AI SaaS Seed (£800k Rev-Gen SEIS/EIS)",
+            "sectors": ["B2B SaaS", "AI"],
+            "custom_industry": "Enterprise AI, Workflow Automation",
+            "origination_market": "UK",
+            "stage": "Seed",
+            "revenue_generating": True,
+            "target_raise_gbp": 800000,
+            "uk_tax_relief_only": False,
+            "startup_wants_seis_eis": True,
+            "target_market": "UK",
+            "investor_type": "All",
+        },
+        {
+            "startup_name": "Cohort Benchmark 3 · UK FinTech Pre-Seed (£300k SEIS/EIS)",
+            "sectors": ["FinTech"],
+            "custom_industry": "Payments, SME Treasury, Embedded Finance",
+            "origination_market": "UK",
+            "stage": "Pre-Seed",
+            "revenue_generating": False,
+            "target_raise_gbp": 300000,
+            "uk_tax_relief_only": False,
+            "startup_wants_seis_eis": True,
+            "target_market": "UK",
+            "investor_type": "All",
+        },
+    ]
+
+    specs = default_examples if payload.get("run_suite") else [payload]
+    benchmarks = []
+    crm_map = get_all_crm_map()
+
+    for spec in specs:
+        fc = RefinedPlatformFilter(
+            sectors=spec.get("sectors") or ["All"],
+            custom_industry=str(spec.get("custom_industry", "") or ""),
+            origination_market=str(spec.get("origination_market", "UK") or "UK"),
+            stage=str(spec.get("stage", "Pre-Seed") or "Pre-Seed"),
+            revenue_generating=spec.get("revenue_generating"),
+            target_raise_gbp=int(spec.get("target_raise_gbp", 400000) or 400000),
+            uk_tax_relief_only=bool(spec.get("uk_tax_relief_only", False)),
+            startup_wants_seis_eis=bool(spec.get("startup_wants_seis_eis", True)),
+            top_n=20,
+            target_market=str(spec.get("target_market", "UK") or "UK"),
+            investor_type=str(spec.get("investor_type", "All") or "All"),
+        )
+        matched = search_refinement_engine.execute_refined_search(fc)
+        top20 = [attach_crm_to_item(r.dict(), crm_map) for r in matched[:20]]
+        benchmarks.append({
+            "startup_name": spec.get("startup_name") or "Custom Startup Benchmark",
+            "criteria": fc.dict(),
+            "total_pool_matched": len(matched),
+            "top20_count": len(top20),
+            "seis_eis_accredited_in_top20": sum(1 for r in top20 if "SEIS" in (r.get("uk_tax_relief") or "")),
+            "investors": top20,
+        })
+
+    return {"status": "success", "benchmarks": benchmarks}
+
+
+@app.post("/api/investors/export-top20-csv")
+async def api_export_top20_csv(request: Request, payload: Dict[str, Any] = Body(default={})):
+    """Exports the Top N (default 20) matched investors for Panagiotis / cohort outreach."""
+    if not search_refinement_engine:
+        raise HTTPException(status_code=503, detail="Search engine not initialized")
+    fc = RefinedPlatformFilter(
+        sectors=payload.get("sectors") or ["All"],
+        custom_industry=str(payload.get("custom_industry", "") or ""),
+        origination_market=str(payload.get("origination_market", "Global") or "Global"),
+        stage=str(payload.get("stage", "Seed") or "Seed"),
+        revenue_generating=payload.get("revenue_generating"),
+        target_raise_gbp=int(payload.get("target_raise_gbp", 1000000) or 1000000),
+        uk_tax_relief_only=bool(payload.get("uk_tax_relief_only", False)),
+        startup_wants_seis_eis=bool(payload.get("startup_wants_seis_eis", True)),
+        top_n=int(payload.get("top_n", 20) or 20),
+        target_market=str(payload.get("target_market", "UK") or "UK"),
+        investor_type=str(payload.get("investor_type", "All") or "All"),
+        min_prior_investments=int(payload.get("min_prior_investments", 0) or 0),
+    )
+    matched = search_refinement_engine.execute_refined_search(fc)
+    investors = [r.dict() for r in matched[: max(1, fc.top_n)]]
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["Rank", "Investor / Fund", "Category", "HQ Location", "Match Score %", "SEIS/EIS Status", "Typical Check", "Lead Contact", "Role", "Email", "LinkedIn", "Thesis Fit Reason"])
+    for idx, inv in enumerate(investors, start=1):
+        dm = (inv.get("decision_makers") or [{}])[0]
+        writer.writerow([
+            idx,
+            inv.get("fund_or_network_name", ""),
+            inv.get("category", ""),
+            inv.get("hq_location", ""),
+            inv.get("match_score", 0),
+            inv.get("uk_tax_relief", ""),
+            inv.get("typical_check_range", ""),
+            dm.get("name", ""),
+            dm.get("title", ""),
+            dm.get("email", ""),
+            dm.get("linkedin", ""),
+            inv.get("thesis_synergy_reason", ""),
+        ])
+    buf.seek(0)
+    return StreamingResponse(
+        iter([buf.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=eupnea_top20_matched_investors.csv"},
+    )
 
 @app.post("/api/investors/live-crawl")
 async def api_live_crawl(payload: Dict[str, str]):

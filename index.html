@@ -221,15 +221,30 @@
                   Matches startups across 179 verified UK angels, European syndicates, family offices, and seed VCs by sector focus, round stage, ticket size, SEIS/EIS eligibility, and portfolio conflicts.
                 </p>
               </div>
-              <div class="flex items-center gap-2.5 shrink-0">
-                <button onclick="openProjectGoalsModal()" class="px-3.5 py-2 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer">
+              <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <button onclick="openProjectGoalsModal()" class="px-3 py-2 rounded-lg bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold transition cursor-pointer">
                   How Matching Works
+                </button>
+                <button onclick="exportTop20CsvInUI()" class="px-3 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+                  <i class="fa-solid fa-file-csv text-[11px]"></i>
+                  <span>Export Top 20 CSV</span>
                 </button>
                 <button onclick="executeRefinedSearchInUI()" class="px-4 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold flex items-center gap-2 transition shadow-xs cursor-pointer">
                   <i class="fa-solid fa-arrows-rotate text-[11px]"></i>
                   <span>Update Matches</span>
                 </button>
               </div>
+            </div>
+
+            <!-- Real Cohort Startup Top-20 Benchmark Presets (Panagiotis Test Scenarios) -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500">Test Cohort Top-20 Benchmarks:</span>
+                <button type="button" onclick="applyStartupBenchmarkPreset('cleantech')" class="px-2.5 py-1 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-semibold text-emerald-900 cursor-pointer">1. CleanTech £400k Pre-Seed</button>
+                <button type="button" onclick="applyStartupBenchmarkPreset('saas')" class="px-2.5 py-1 rounded-md bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[11px] font-semibold text-blue-900 cursor-pointer">2. B2B AI SaaS £800k Seed</button>
+                <button type="button" onclick="applyStartupBenchmarkPreset('fintech')" class="px-2.5 py-1 rounded-md bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-[11px] font-semibold text-indigo-900 cursor-pointer">3. FinTech £300k Pre-Seed</button>
+              </div>
+              <span class="text-[11px] text-slate-500">Default ranked shortlist set to <strong>Top 20 Best Fit</strong> for outreach readiness</span>
             </div>
 
             <!-- 3 Distinct Filter Groups: Startup | Round | Investor -->
@@ -314,15 +329,15 @@
                       <select id="refinedTopNSelect" onchange="handleTopNSelectChange(this.value)" class="w-full bg-white border border-slate-300 rounded-lg px-2 py-1.5 text-xs text-slate-900 font-medium focus:outline-none focus:border-blue-700">
                         <option value="5">Top 5 Best Fit</option>
                         <option value="10">Top 10 Best Fit</option>
-                        <option value="20">Top 20 Best Fit</option>
-                        <option value="50" selected>Top 50 Best Fit</option>
+                        <option value="20" selected>Top 20 Best Fit</option>
+                        <option value="50">Top 50 Best Fit</option>
                         <option value="0">All Matched</option>
                         <option value="custom">Custom N...</option>
                       </select>
                     </div>
                     <div>
                       <label class="text-[11px] font-semibold text-slate-700 block mb-1">Custom N</label>
-                      <input type="number" id="refinedTopNCustom" value="50" min="1" max="500" onchange="executeRefinedSearchInUI()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-700">
+                      <input type="number" id="refinedTopNCustom" value="20" min="1" max="500" onchange="executeRefinedSearchInUI()" class="w-full bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs text-slate-900 font-mono focus:outline-none focus:border-blue-700">
                     </div>
                   </div>
                 </div>
@@ -1765,6 +1780,59 @@
         customEl.value = val;
       }
       executeRefinedSearchInUI();
+    }
+
+    function applyStartupBenchmarkPreset(presetKey) {
+      const presets = {
+        cleantech: { sector: 'ClimateTech', custom: 'CleanTech, Decarbonisation', origin: 'UK', stage: 'Pre-Seed', rev: 'false', raise: 400000, seis: 'preferred', target: 'UK' },
+        saas: { sector: 'B2B SaaS', custom: 'Enterprise AI, Workflow Automation', origin: 'UK', stage: 'Seed', rev: 'true', raise: 800000, seis: 'preferred', target: 'UK' },
+        fintech: { sector: 'FinTech', custom: 'Payments, SME Treasury', origin: 'UK', stage: 'Pre-Seed', rev: 'false', raise: 300000, seis: 'preferred', target: 'UK' },
+      };
+      const p = presets[presetKey];
+      if (!p) return;
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('refinedSectorSelect', p.sector);
+      setVal('refinedCustomIndustryInput', p.custom);
+      setVal('refinedOriginationMarket', p.origin);
+      setVal('refinedStageSelect', p.stage);
+      setVal('refinedRevenueSelect', p.rev);
+      setVal('refinedTargetRaise', p.raise);
+      setVal('refinedSeisModeSelect', p.seis);
+      setVal('refinedTargetMarket', p.target);
+      setVal('refinedTopNSelect', '20');
+      setVal('refinedTopNCustom', '20');
+      executeRefinedSearchInUI();
+    }
+
+    async function exportTop20CsvInUI() {
+      const payload = {
+        sectors: [document.getElementById('refinedSectorSelect')?.value || 'All'],
+        custom_industry: (document.getElementById('refinedCustomIndustryInput')?.value || '').trim(),
+        origination_market: document.getElementById('refinedOriginationMarket')?.value || 'Global',
+        stage: document.getElementById('refinedStageSelect')?.value || 'Seed',
+        revenue_generating: (document.getElementById('refinedRevenueSelect')?.value || '') === '' ? null : ((document.getElementById('refinedRevenueSelect')?.value || '') === 'true'),
+        target_raise_gbp: parseInt(document.getElementById('refinedTargetRaise')?.value || '1000000', 10) || 1000000,
+        uk_tax_relief_only: (document.getElementById('refinedSeisModeSelect')?.value || '') === 'required',
+        startup_wants_seis_eis: (document.getElementById('refinedSeisModeSelect')?.value || '') !== 'opt_out',
+        top_n: 20,
+        target_market: document.getElementById('refinedTargetMarket')?.value || 'UK',
+        investor_type: document.getElementById('refinedInvestorTypeSelect')?.value || 'All',
+        min_prior_investments: parseInt(document.getElementById('refinedMinInvestmentsSelect')?.value || '0', 10) || 0,
+      };
+      const res = await fetch('/api/investors/export-top20-csv', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'eupnea_top20_matched_investors.csv';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
     }
 
     async function executeRefinedSearchInUI() {

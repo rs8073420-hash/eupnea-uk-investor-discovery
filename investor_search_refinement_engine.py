@@ -99,7 +99,7 @@ class RefinedPlatformFilter(BaseModel):
     target_raise_gbp: int = Field(default=1000000, description="Target round amount in GBP")
     uk_tax_relief_only: bool = Field(default=False, description="Strictly require SEIS/EIS certified investors")
     startup_wants_seis_eis: bool = Field(default=True, description="Whether the startup plans to use UK SEIS/EIS")
-    top_n: int = Field(default=50, description="Return top N most suitable investors (0 = all)")
+    top_n: int = Field(default=20, description="Return top N most suitable investors (0 = all)")
     # Investor Filters
     target_market: str = Field(default="UK", description="Target investment market e.g. UK, Europe, India, US, Global")
     investor_type: str = Field(default="All", description="All, Institutional VC, UK Angel, Angel Network, Family Office, Match Platform")
@@ -322,15 +322,23 @@ class EnhancedInvestorSearchEngine:
             stg_earned = int(round(w_stg * 0.35))
         breakdown["stage"] = {"label": "Round Stage", "earned": stg_earned, "max": w_stg}
 
-        # 3. Ticket / Round Size Fit
+        # 3. Ticket / Round Size Fit (penalize oversized mega-funds on modest £150k-£600k raises)
         w_tkt = max(0, int(weights.get("ticket", 20)))
         tkt_earned = 0
         if cmin <= criteria.target_raise_gbp <= cmax:
-            tkt_earned = w_tkt
-            reasons.append(f"Ticket (£{cmin//1000}k-£{cmax//1000}k) fits £{criteria.target_raise_gbp//1000}k raise")
-        elif cmax >= criteria.target_raise_gbp * 0.25 and cmin <= criteria.target_raise_gbp * 1.5:
+            if is_vc and criteria.target_raise_gbp <= 650000 and cmax >= criteria.target_raise_gbp * 4:
+                tkt_earned = int(round(w_tkt * 0.7))
+                reasons.append(f"Large institutional ticket (£{cmin//1000}k-£{cmax//1000}k) vs £{criteria.target_raise_gbp//1000}k raise")
+            else:
+                tkt_earned = w_tkt
+                reasons.append(f"Ticket (£{cmin//1000}k-£{cmax//1000}k) fits £{criteria.target_raise_gbp//1000}k raise")
+        elif cmax >= criteria.target_raise_gbp * 0.1 and cmin <= criteria.target_raise_gbp * 0.85:
+            # Ideal syndicate / angel sleeve check inside an early-stage round
+            tkt_earned = int(round(w_tkt * 0.9))
+            reasons.append(f"Lead/syndicate cheque (£{cmin//1000}k-£{cmax//1000}k) fits £{criteria.target_raise_gbp//1000}k round")
+        elif cmax >= criteria.target_raise_gbp * 0.05 and cmin <= criteria.target_raise_gbp * 1.5:
             tkt_earned = int(round(w_tkt * 0.6))
-            reasons.append(f"Syndicate/co-invest ticket (£{cmin//1000}k-£{cmax//1000}k)")
+            reasons.append(f"Co-invest cheque (£{cmin//1000}k-£{cmax//1000}k)")
         breakdown["ticket"] = {"label": "Ticket Range", "earned": tkt_earned, "max": w_tkt}
 
         # 4. Target & Origination Market Fit
@@ -422,7 +430,20 @@ class EnhancedInvestorSearchEngine:
                     "email": vc.get("partner_email", ""),
                 })
             loc_str = vc.get("hq") or vc.get("location", "London, UK")
-            is_uk_tax = any(t in loc_str.lower() for t in ["uk", "london", "cambridge", "oxford", "manchester", "edinburgh"])
+            loc_low = loc_str.lower().strip()
+            thesis_low = (vc.get("thesis") or "").lower()
+            is_uk_primary = (
+                loc_low.startswith(("london", "uk", "cambridge", "oxford", "manchester", "edinburgh", "bristol", "scotland", "united kingdom"))
+                or loc_low.endswith(", uk")
+            )
+            cmin_vc = vc.get("check_size_min_gbp", 0)
+            cmax_vc = vc.get("check_size_max_gbp", 10000000)
+            is_uk_tax = bool(vc.get("is_seis_eis")) or (
+                is_uk_primary and (
+                    any(k in thesis_low for k in ["seis", "eis", "vct", "tax relief"])
+                    or (cmax_vc <= 1000000 and cmin_vc <= 250000)
+                )
+            )
             res = self._score_investor_unified(
                 name=vc.get("fund_name", "Venture Fund"),
                 category="Institutional VC",
