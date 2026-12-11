@@ -98,6 +98,7 @@
   <!-- Mobile Horizontal Navigation (visible on < md screens) -->
   <div class="md:hidden bg-white border-b border-slate-200 px-3 py-2 flex items-center gap-1.5 overflow-x-auto text-xs">
     <button onclick="switchTab('tabRefinedSearch')" id="mobTabBtnRefinedSearch" class="px-3 py-1.5 rounded-lg font-semibold bg-slate-900 text-white whitespace-nowrap">Search Investors</button>
+    <button onclick="switchTab('tabPortfolioDeck')" id="mobTabBtnPortfolioDeck" class="px-3 py-1.5 rounded-lg font-medium text-slate-700 bg-slate-100 whitespace-nowrap">Portfolio A–E</button>
     <button onclick="switchTab('tabAngels')" id="mobTabBtnAngels" class="px-3 py-1.5 rounded-lg font-medium text-slate-700 bg-slate-100 whitespace-nowrap">Angels &amp; Syndicates</button>
     <button onclick="switchTab('tabCRM')" id="mobTabBtnCRM" class="px-3 py-1.5 rounded-lg font-medium text-slate-700 bg-slate-100 whitespace-nowrap">Investor CRM</button>
     <button onclick="switchTab('tabFleet')" id="mobTabBtnFleet" class="px-3 py-1.5 rounded-lg font-medium text-slate-700 bg-slate-100 whitespace-nowrap">VC Directory</button>
@@ -135,6 +136,14 @@
             <span>Search Investors</span>
           </span>
           <span id="refinedMatchedCountBadge" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-200 font-semibold">179</span>
+        </button>
+
+        <button onclick="switchTab('tabPortfolioDeck')" id="tabBtnPortfolioDeck" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent transition cursor-pointer">
+          <span class="flex items-center gap-2.5">
+            <i class="fa-solid fa-briefcase w-4 text-center text-indigo-700"></i>
+            <span>Cohort Startups (A–E)</span>
+          </span>
+          <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 font-semibold">Top 20</span>
         </button>
 
         <button onclick="switchTab('tabAngels')" id="tabBtnAngels" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 border border-transparent transition cursor-pointer">
@@ -1077,6 +1086,47 @@
           </div>
         </div>
 
+        <!-- ================================================================ -->
+        <!-- TAB 8: COHORT STARTUPS A–E (WORKING DECK + 1–5 RUBRIC + TOP 20)  -->
+        <!-- ================================================================ -->
+        <div id="tabPortfolioDeck" class="space-y-6 hidden">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-6 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <span class="inline-block text-[10px] font-mono font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200">
+                  Investor Discovery · Working Deck
+                </span>
+                <h2 class="text-xl font-bold text-slate-900 mt-1">Portfolio Overview: Five Cohort Startups &amp; Top-20 Investor Scoring</h2>
+                <p class="text-xs text-slate-600 mt-0.5">Three-zone startup dossiers (Matching Inputs · Investor-Facing One-Pager · Internal Notes), 1–5 scoring rubric, warm-introduction routing, and speaking-slot progression.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-[11px]">
+                <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 font-semibold">Confirmed</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 font-semibold">Company-reported</span>
+                <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-300 font-semibold">Not publicly disclosed</span>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto border border-slate-200 rounded-xl">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead class="bg-slate-900 text-white font-semibold">
+                  <tr>
+                    <th class="p-3">Startup</th>
+                    <th class="p-3">Sector</th>
+                    <th class="p-3">Stage &amp; Traction Headline</th>
+                    <th class="p-3">Round</th>
+                    <th class="p-3">Corridor</th>
+                    <th class="p-3">Source / Status</th>
+                    <th class="p-3 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="deckPortfolioSummaryBody" class="divide-y divide-slate-200 bg-white"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="deckActiveStartupWorkspace" class="space-y-6"></div>
+        </div>
+
       </main>
     </div>
   </div>
@@ -1998,6 +2048,7 @@
 
     const TAB_META = {
       tabRefinedSearch: { title: 'Search Investors', sub: '· UK & European Fundraising Directory', btn: 'tabBtnRefinedSearch', mob: 'mobTabBtnRefinedSearch' },
+      tabPortfolioDeck: { title: 'Cohort Startups (A–E)', sub: '· Working Deck · 1–5 Rubric & Top-20 Matched Investors', btn: 'tabBtnPortfolioDeck', mob: 'mobTabBtnPortfolioDeck' },
       tabAngels:        { title: 'Angels & Syndicates', sub: '· £50k–£500k Private Angels, Networks & Family Offices', btn: 'tabBtnAngels', mob: 'mobTabBtnAngels' },
       tabCRM:           { title: 'Investor CRM', sub: '· Track Viewed, Contacted, Partnered & Invested Profiles', btn: 'tabBtnCRM', mob: 'mobTabBtnCRM' },
       tabFleet:         { title: 'Institutional VCs', sub: '· 52 Pre-Seed & Seed Funds', btn: 'tabBtnFleet', mob: 'mobTabBtnFleet' },
@@ -2029,6 +2080,7 @@
       if (subEl) subEl.innerText = TAB_META[tabId].sub;
 
       if (tabId === 'tabRefinedSearch') executeRefinedSearchInUI();
+      if (tabId === 'tabPortfolioDeck') loadPortfolioDeck();
       if (tabId === 'tabAngels') runAngelDiscovery();
       if (tabId === 'tabVDR') loadVDR();
       if (tabId === 'tabFleet') runDiscovery();
@@ -2658,6 +2710,327 @@
           `;
         }).join('');
       } catch (e) { console.error('Failed loading investor CRM pipeline:', e); }
+    }
+
+    let deckCache = { startups: [], rubric: [], roadmap_steps: [] };
+    let activeDeckCode = 'A';
+
+    function provenancePillHtml(p) {
+      if (p === 'Confirmed') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">Confirmed</span>`;
+      if (p === 'Company-reported') return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">Company-reported</span>`;
+      return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-300">Not publicly disclosed</span>`;
+    }
+
+    async function loadPortfolioDeck() {
+      try {
+        const res = await fetch('/api/portfolio-deck');
+        const data = await res.json();
+        deckCache = data;
+        const tbody = document.getElementById('deckPortfolioSummaryBody');
+        if (tbody) {
+          tbody.innerHTML = (data.startups || []).map(s => `
+            <tr class="${s.code === activeDeckCode ? 'bg-blue-50/70' : 'hover:bg-slate-50'}">
+              <td class="p-3 font-bold text-slate-900 whitespace-nowrap">${escapeHtml(s.code)} · ${escapeHtml(s.name)}</td>
+              <td class="p-3 text-slate-700">${escapeHtml(s.sector_label)}</td>
+              <td class="p-3 text-slate-700">${escapeHtml(s.stage_summary)} — ${escapeHtml(s.traction_headline)}</td>
+              <td class="p-3 font-semibold text-slate-900 whitespace-nowrap">${escapeHtml(s.round_headline)}</td>
+              <td class="p-3 font-mono text-[11px] text-slate-700 whitespace-nowrap">${escapeHtml(s.corridor_headline)}</td>
+              <td class="p-3 text-slate-600">${escapeHtml((s.right_internal_notes || {}).source_status || '')}</td>
+              <td class="p-3 text-right whitespace-nowrap">
+                <button type="button" onclick="selectPortfolioStartup('${escapeHtml(s.code)}')" class="px-3 py-1 rounded-lg text-[11px] font-semibold cursor-pointer ${s.code === activeDeckCode ? 'bg-slate-900 text-white' : 'bg-white border border-slate-300 text-slate-800 hover:bg-slate-100'}">
+                  ${s.code === activeDeckCode ? 'Inspecting' : 'Open Dossier'}
+                </button>
+              </td>
+            </tr>
+          `).join('');
+        }
+        await renderActiveDeckStartup(activeDeckCode);
+      } catch (e) { console.error('Failed loading portfolio deck:', e); }
+    }
+
+    async function selectPortfolioStartup(code) {
+      activeDeckCode = code;
+      await loadPortfolioDeck();
+    }
+
+    async function renderActiveDeckStartup(code) {
+      const container = document.getElementById('deckActiveStartupWorkspace');
+      if (!container) return;
+      container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">Scoring Top 20 verified investors on 1–5 scale for Startup ${escapeHtml(code)}...</div>`;
+      const res = await fetch(`/api/portfolio-deck/${encodeURIComponent(code)}/top20`);
+      const data = await res.json();
+      const s = data.startup;
+      const weights = data.weights || {};
+      const matches = data.matches || [];
+      const rubric = deckCache.rubric || [];
+
+      const leftItems = [
+        ['1. Sector & Sub-Sector', s.left_matching_inputs.sector_overlap],
+        ['2. Stage vs Cheque Size', s.left_matching_inputs.stage_cheque_size],
+        ['3. Geography & Access', s.left_matching_inputs.geography_access],
+        ['4. Business Model', s.left_matching_inputs.business_model_familiarity],
+        ['5. Regulatory & Domain', s.left_matching_inputs.regulatory_domain],
+        ['6. Value-Add Needed', s.left_matching_inputs.value_add],
+      ];
+      const centre = s.centre_investor_facing;
+      const right = s.right_internal_notes;
+
+      const validatedN = matches.filter(m => m.validation_status === 'validated').length;
+      const warmN = matches.filter(m => Boolean(m.warm_intro_route_effective)).length;
+      const sharedN = matches.filter(m => m.one_pager_shared).length;
+      const speakerN = matches.filter(m => m.speaking_slot_status === 'offered' || m.speaking_slot_status === 'confirmed').length;
+
+      const stepsStatus = {
+        criteria_confirmed: true,
+        matching_run: matches.length > 0,
+        top20_validated: validatedN > 0,
+        warm_intros_mapped: warmN > 0,
+        one_pager_shared: sharedN > 0,
+        speaking_slot_offered: speakerN > 0,
+      };
+
+      container.innerHTML = `
+        <!-- 3-ZONE WORKING DECK CANVAS -->
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5">
+          <!-- LEFT ZONE: MATCHING INPUTS -->
+          <div class="xl:col-span-3 bg-slate-900 text-white rounded-2xl p-5 space-y-3 border border-slate-800">
+            <div class="flex items-center justify-between border-b border-slate-700 pb-2.5">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-sky-300 font-bold">Left Zone · Matching Inputs</span>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-200">Startup ${escapeHtml(s.code)}</span>
+            </div>
+            <div class="space-y-2.5 text-xs">
+              ${leftItems.map(([k, v]) => `
+                <div class="bg-slate-800/80 border border-slate-700 rounded-xl p-2.5">
+                  <div class="text-[10px] font-mono text-sky-300 font-semibold">${escapeHtml(k)}</div>
+                  <div class="text-slate-100 mt-0.5 leading-snug">${escapeHtml(v)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- CENTRE ZONE: INVESTOR-FACING EXTERNAL ONE-PAGER -->
+          <div class="xl:col-span-6 bg-white rounded-2xl border-2 border-blue-700 p-5 space-y-4 shadow-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <span class="text-[10px] font-mono uppercase tracking-wider text-blue-800 font-bold">Centre Zone · Investor-Facing (External One-Pager)</span>
+                <h3 class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtml(s.name)}</h3>
+              </div>
+              <a href="/api/portfolio-deck/${encodeURIComponent(s.code)}/one-pager" target="_blank" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold inline-flex items-center gap-1.5">
+                <i class="fa-regular fa-file-lines"></i> Open External One-Pager ↗
+              </a>
+            </div>
+            <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3 text-xs text-slate-800 leading-relaxed">
+              <strong class="text-blue-900">Pitch:</strong> ${escapeHtml(centre.pitch)}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${(centre.snapshot || []).map(item => `
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                  <div class="flex items-center justify-between gap-1 mb-1">
+                    <span class="text-[10px] font-mono uppercase text-slate-500 font-semibold">${escapeHtml(item.label)}</span>
+                    ${provenancePillHtml(item.provenance)}
+                  </div>
+                  <div class="text-xs font-bold text-slate-900">${escapeHtml(item.value)}</div>
+                </div>
+              `).join('')}
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              ${[
+                ['Problem', centre.problem],
+                ['Solution', centre.solution],
+                ['Business Model', centre.business_model],
+                ['Traction', centre.traction],
+                ['Market', centre.market],
+                ['Team', centre.team],
+                ['Ideal Investor', centre.ideal_investor],
+              ].map(([lbl, txt]) => `
+                <div class="border border-slate-200 rounded-xl p-2.5 ${lbl === 'Ideal Investor' ? 'sm:col-span-2 bg-slate-50' : ''}">
+                  <div class="text-[10px] font-mono uppercase font-bold text-blue-800 mb-0.5">${escapeHtml(lbl)}</div>
+                  <div class="text-slate-700 leading-snug">${escapeHtml(txt)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- RIGHT ZONE: STRICTLY INTERNAL NOTES -->
+          <div class="xl:col-span-3 bg-rose-950 text-rose-50 rounded-2xl p-5 space-y-3 border border-rose-900">
+            <div class="flex items-center justify-between border-b border-rose-800 pb-2.5">
+              <span class="text-[10px] font-mono uppercase tracking-wider text-rose-300 font-bold">Right Zone · Internal Only</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-rose-900 text-rose-200 font-semibold">Excluded from Deck</span>
+            </div>
+            <div class="space-y-2 text-xs">
+              ${[
+                ['Company', right.company],
+                ['People', right.people],
+                ['Contacts', right.contacts],
+                ['Source / Status', right.source_status],
+                ['Funding Notes', right.funding_notes],
+                ['Revenue Notes', right.revenue_notes],
+                ['Entity & Provenance', right.entity_footprint],
+              ].map(([k, v]) => `
+                <div class="bg-rose-900/50 border border-rose-800/80 rounded-xl p-2.5">
+                  <div class="text-[10px] font-mono text-rose-300 font-semibold">${escapeHtml(k)}</div>
+                  <div class="text-rose-50 mt-0.5 leading-snug">${escapeHtml(v)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- 6-STEP ROADMAP + EDITABLE 1-5 WEIGHTS -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h4 class="text-sm font-bold text-slate-900">1–5 Scoring Rubric &amp; Criterion Weights</h4>
+              <button type="button" onclick="savePortfolioWeightsAndRescore('${escapeHtml(s.code)}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
+                Save Weights &amp; Re-Rank Top 20
+              </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              ${rubric.map(r => `
+                <div class="border border-slate-200 rounded-xl p-2.5 bg-slate-50/70 space-y-1">
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-slate-900">${r.number}. ${escapeHtml(r.name)}</span>
+                    <div class="flex items-center gap-1">
+                      <input type="number" min="0" max="100" id="deck-w-${escapeHtml(r.key)}" value="${weights[r.key] ?? r.weight_default}" class="w-14 bg-white border border-slate-300 rounded px-1.5 py-0.5 text-xs font-mono font-bold text-right">
+                      <span class="text-[10px] text-slate-500">%</span>
+                    </div>
+                  </div>
+                  <div class="text-[11px] text-slate-600 leading-snug"><strong>Score 5:</strong> ${escapeHtml(r.score_5_definition)}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 space-y-3">
+            <h4 class="text-sm font-bold text-slate-900">6-Step Execution Roadmap (Startup ${escapeHtml(s.code)})</h4>
+            <div class="space-y-2 text-xs">
+              ${(deckCache.roadmap_steps || []).map(st => {
+                const done = Boolean(stepsStatus[st.key]);
+                return `
+                  <div class="flex items-center justify-between gap-2 p-2 rounded-xl border ${done ? 'bg-emerald-50/70 border-emerald-200' : 'bg-slate-50 border-slate-200'}">
+                    <div class="flex items-center gap-2">
+                      <span class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded ${done ? 'bg-emerald-700 text-white' : 'bg-slate-200 text-slate-700'}">${escapeHtml(st.step)}</span>
+                      <span class="font-medium text-slate-800">${escapeHtml(st.title)}</span>
+                    </div>
+                    <span class="text-[10px] font-mono font-semibold ${done ? 'text-emerald-800' : 'text-slate-500'}">${done ? 'ACTIVE / READY' : 'PENDING'}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        <!-- TOP 20 MATCHED INVESTORS TABLE -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="text-base font-bold text-slate-900">Ranked Top 20 Investors for ${escapeHtml(s.name)}</h4>
+              <p class="text-xs text-slate-500">Evaluated ${data.total_pool_evaluated} verified UK/European investors across 6 criteria (1–5 scale, max 30 pts) with warm-introduction routes.</p>
+            </div>
+            <div class="flex items-center gap-2 text-xs font-mono">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold">${validatedN}/20 Validated</span>
+              <span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 font-semibold">${sharedN} Shared</span>
+              <span class="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 font-semibold">${speakerN} Speaking Slots</span>
+            </div>
+          </div>
+          <div class="overflow-x-auto border border-slate-200 rounded-xl">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold">
+                <tr>
+                  <th class="p-2.5">#</th>
+                  <th class="p-2.5">Investor / Fund</th>
+                  <th class="p-2.5">1–5 Scores &amp; Fit</th>
+                  <th class="p-2.5">Matching Rationale &amp; Warm Intro Route</th>
+                  <th class="p-2.5">Validation</th>
+                  <th class="p-2.5">Deck &amp; Speaker Slot</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100">
+                ${matches.map(m => {
+                  const cs = m.criteria_scores || {};
+                  const safeCode = escapeHtml(s.code);
+                  const safeKey = escapeHtml(m.investor_key);
+                  const safeName = escapeHtml(m.investor_name);
+                  return `
+                    <tr class="hover:bg-slate-50/70 align-top" data-code="${safeCode}" data-inv-key="${safeKey}" data-inv-name="${safeName}">
+                      <td class="p-2.5 font-mono font-bold text-slate-700">${m.rank}</td>
+                      <td class="p-2.5">
+                        <div class="font-bold text-slate-900">${safeName}</div>
+                        <div class="text-[11px] text-slate-500">${escapeHtml(m.category)} · ${escapeHtml(m.hq_location)}</div>
+                        <div class="text-[10px] font-mono text-blue-800 mt-0.5">${escapeHtml(m.typical_check_range)}</div>
+                      </td>
+                      <td class="p-2.5 whitespace-nowrap">
+                        <div class="text-sm font-mono font-bold text-emerald-800">${m.weighted_score}% <span class="text-[10px] text-slate-500 font-normal">(${m.raw_score_30}/30)</span></div>
+                        <div class="flex flex-wrap gap-1 mt-1 text-[10px] font-mono">
+                          <span title="Sector" class="px-1 py-0.5 rounded bg-slate-100">S:${cs.sector_overlap}</span>
+                          <span title="Stage/Cheque" class="px-1 py-0.5 rounded bg-slate-100">C:${cs.stage_cheque_size}</span>
+                          <span title="Geo" class="px-1 py-0.5 rounded bg-slate-100">G:${cs.geography_access}</span>
+                          <span title="Model" class="px-1 py-0.5 rounded bg-slate-100">M:${cs.business_model_familiarity}</span>
+                          <span title="Regulatory" class="px-1 py-0.5 rounded bg-slate-100">R:${cs.regulatory_domain}</span>
+                          <span title="Value-Add" class="px-1 py-0.5 rounded bg-slate-100">V:${cs.value_add}</span>
+                        </div>
+                      </td>
+                      <td class="p-2.5 max-w-md space-y-1">
+                        <div class="text-slate-700 leading-snug">${escapeHtml(m.matching_rationale)}</div>
+                        <div class="text-[11px] text-blue-900 bg-blue-50 border border-blue-200 rounded px-2 py-1">
+                          <strong>Warm Intro:</strong> ${escapeHtml(m.warm_intro_route_effective)}
+                        </div>
+                      </td>
+                      <td class="p-2.5 whitespace-nowrap">
+                        <select onchange="updatePortfolioMatchFromEl(this,{validation_status:this.value})" class="rounded border border-slate-300 px-2 py-1 text-[11px] font-semibold bg-white cursor-pointer">
+                          <option value="pending" ${m.validation_status === 'pending' ? 'selected' : ''}>Pending Review</option>
+                          <option value="validated" ${m.validation_status === 'validated' ? 'selected' : ''}>Validated Top 20</option>
+                          <option value="hold" ${m.validation_status === 'hold' ? 'selected' : ''}>Hold / Swap</option>
+                        </select>
+                      </td>
+                      <td class="p-2.5 space-y-1.5 whitespace-nowrap">
+                        <button type="button" onclick="updatePortfolioMatchFromEl(this,{one_pager_shared:${!m.one_pager_shared}})" class="w-full px-2 py-1 rounded text-[11px] font-semibold border cursor-pointer ${m.one_pager_shared ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-800 border-slate-300 hover:bg-slate-100'}">
+                          ${m.one_pager_shared ? 'One-Pager Shared' : 'Mark Deck Shared'}
+                        </button>
+                        <select onchange="updatePortfolioMatchFromEl(this,{speaking_slot_status:this.value,confirmed_interest:(this.value!=='none')})" class="w-full rounded border border-slate-300 px-2 py-1 text-[11px] bg-white cursor-pointer">
+                          <option value="none" ${m.speaking_slot_status === 'none' ? 'selected' : ''}>Speaker: None</option>
+                          <option value="offered" ${m.speaking_slot_status === 'offered' ? 'selected' : ''}>Speaker: Offered</option>
+                          <option value="confirmed" ${m.speaking_slot_status === 'confirmed' ? 'selected' : ''}>Speaker: Confirmed</option>
+                        </select>
+                      </td>
+                    </tr>
+                  `;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    async function savePortfolioWeightsAndRescore(code) {
+      const keys = ['sector_overlap', 'stage_cheque_size', 'geography_access', 'business_model_familiarity', 'regulatory_domain', 'value_add'];
+      const weights = {};
+      keys.forEach(k => {
+        const el = document.getElementById(`deck-w-${k}`);
+        if (el) weights[k] = Math.max(0, parseInt(el.value || '0', 10) || 0);
+      });
+      await fetch(`/api/portfolio-deck/${encodeURIComponent(code)}/weights`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ weights }),
+      });
+      await renderActiveDeckStartup(code);
+    }
+
+    function updatePortfolioMatchFromEl(el, updates) {
+      const tr = el.closest('tr');
+      if (!tr) return;
+      return updatePortfolioMatchState(tr.getAttribute('data-code'), tr.getAttribute('data-inv-key'), tr.getAttribute('data-inv-name'), updates);
+    }
+
+    async function updatePortfolioMatchState(code, investorKey, investorName, updates) {
+      await fetch('/api/portfolio-deck/match-state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ startup_code: code, investor_key: investorKey, investor_name: investorName, ...updates }),
+      });
+      await loadPortfolioDeck();
     }
   </script>
 </body>

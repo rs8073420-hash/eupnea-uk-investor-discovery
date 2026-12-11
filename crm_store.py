@@ -56,6 +56,33 @@ def init_investor_crm_db(db_path: str = CRM_DB_PATH) -> None:
         )
         """
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS portfolio_weights (
+            startup_code TEXT PRIMARY KEY,
+            weights_json TEXT NOT NULL,
+            updated_at TEXT DEFAULT ''
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS portfolio_match_state (
+            state_key TEXT PRIMARY KEY,
+            startup_code TEXT NOT NULL,
+            investor_key TEXT NOT NULL,
+            investor_name TEXT DEFAULT '',
+            validation_status TEXT DEFAULT 'pending',
+            warm_intro_override TEXT DEFAULT '',
+            one_pager_shared INTEGER DEFAULT 0,
+            one_pager_shared_at TEXT DEFAULT '',
+            confirmed_interest INTEGER DEFAULT 0,
+            speaking_slot_status TEXT DEFAULT 'none',
+            review_notes TEXT DEFAULT '',
+            updated_at TEXT DEFAULT ''
+        )
+        """
+    )
     conn.commit()
     conn.close()
 
@@ -224,6 +251,33 @@ def upsert_investor_crm(
             curr["updated_at"],
         ),
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS portfolio_weights (
+            startup_code TEXT PRIMARY KEY,
+            weights_json TEXT NOT NULL,
+            updated_at TEXT DEFAULT ''
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS portfolio_match_state (
+            state_key TEXT PRIMARY KEY,
+            startup_code TEXT NOT NULL,
+            investor_key TEXT NOT NULL,
+            investor_name TEXT DEFAULT '',
+            validation_status TEXT DEFAULT 'pending',
+            warm_intro_override TEXT DEFAULT '',
+            one_pager_shared INTEGER DEFAULT 0,
+            one_pager_shared_at TEXT DEFAULT '',
+            confirmed_interest INTEGER DEFAULT 0,
+            speaking_slot_status TEXT DEFAULT 'none',
+            review_notes TEXT DEFAULT '',
+            updated_at TEXT DEFAULT ''
+        )
+        """
+    )
     conn.commit()
     conn.close()
 
@@ -277,6 +331,33 @@ def bulk_upsert_investor_crm(
         params.append(key)
         conn.execute(f"UPDATE investor_crm SET {', '.join(sets)} WHERE investor_key = ?", params)
         updated += 1
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS portfolio_weights (
+            startup_code TEXT PRIMARY KEY,
+            weights_json TEXT NOT NULL,
+            updated_at TEXT DEFAULT ''
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS portfolio_match_state (
+            state_key TEXT PRIMARY KEY,
+            startup_code TEXT NOT NULL,
+            investor_key TEXT NOT NULL,
+            investor_name TEXT DEFAULT '',
+            validation_status TEXT DEFAULT 'pending',
+            warm_intro_override TEXT DEFAULT '',
+            one_pager_shared INTEGER DEFAULT 0,
+            one_pager_shared_at TEXT DEFAULT '',
+            confirmed_interest INTEGER DEFAULT 0,
+            speaking_slot_status TEXT DEFAULT 'none',
+            review_notes TEXT DEFAULT '',
+            updated_at TEXT DEFAULT ''
+        )
+        """
+    )
     conn.commit()
     conn.close()
     return {"updated": updated}
@@ -300,3 +381,142 @@ def attach_crm_to_item(item: Dict[str, Any], crm_map: Dict[str, Dict[str, Any]])
         "crm_notes": (rec.get("crm_notes", "") if rec else ""),
     }
     return {**item, "crm": crm_data, **crm_data}
+
+
+def get_portfolio_weights_map(db_path: str = CRM_DB_PATH) -> Dict[str, Dict[str, int]]:
+    import json
+    init_investor_crm_db(db_path)
+    conn = sqlite3.connect(db_path, timeout=30.0)
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute("SELECT startup_code, weights_json FROM portfolio_weights").fetchall()
+    conn.close()
+    out: Dict[str, Dict[str, int]] = {}
+    for r in rows:
+        try:
+            out[r["startup_code"].upper()] = json.loads(r["weights_json"])
+        except Exception:
+            pass
+    return out
+
+
+def save_portfolio_weights(startup_code: str, weights: Dict[str, int], db_path: str = CRM_DB_PATH) -> Dict[str, int]:
+    import json
+    init_investor_crm_db(db_path)
+    code = startup_code.strip().upper()
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn = sqlite3.connect(db_path, timeout=30.0)
+    conn.execute(
+        """
+        INSERT INTO portfolio_weights (startup_code, weights_json, updated_at)
+        VALUES (?, ?, ?)
+        ON CONFLICT(startup_code) DO UPDATE SET
+            weights_json = excluded.weights_json,
+            updated_at = excluded.updated_at
+        """,
+        (code, json.dumps(weights), now_str),
+    )
+    conn.commit()
+    conn.close()
+    return weights
+
+
+def get_portfolio_match_state_map(startup_code: str, db_path: str = CRM_DB_PATH) -> Dict[str, Dict[str, Any]]:
+    init_investor_crm_db(db_path)
+    code = startup_code.strip().upper()
+    conn = sqlite3.connect(db_path, timeout=30.0)
+    conn.row_factory = sqlite3.Row
+    rows = conn.execute("SELECT * FROM portfolio_match_state WHERE startup_code = ?", (code,)).fetchall()
+    conn.close()
+    out: Dict[str, Dict[str, Any]] = {}
+    for r in rows:
+        item = dict(r)
+        item["one_pager_shared"] = bool(item.get("one_pager_shared"))
+        item["confirmed_interest"] = bool(item.get("confirmed_interest"))
+        out[item["investor_key"]] = item
+        out[normalize_investor_key(item["investor_key"])] = item
+    return out
+
+
+def upsert_portfolio_match_state(
+    startup_code: str,
+    investor_key: str,
+    investor_name: str = "",
+    validation_status: Optional[str] = None,
+    warm_intro_override: Optional[str] = None,
+    one_pager_shared: Optional[bool] = None,
+    confirmed_interest: Optional[bool] = None,
+    speaking_slot_status: Optional[str] = None,
+    review_notes: Optional[str] = None,
+    db_path: str = CRM_DB_PATH,
+) -> Dict[str, Any]:
+    init_investor_crm_db(db_path)
+    code = startup_code.strip().upper()
+    inv_norm = normalize_investor_key(investor_key or investor_name)
+    state_key = f"{code}::{inv_norm}"
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    conn = sqlite3.connect(db_path, timeout=30.0)
+    conn.row_factory = sqlite3.Row
+    row = conn.execute("SELECT * FROM portfolio_match_state WHERE state_key = ?", (state_key,)).fetchone()
+    curr = dict(row) if row else {
+        "state_key": state_key,
+        "startup_code": code,
+        "investor_key": inv_norm,
+        "investor_name": investor_name,
+        "validation_status": "pending",
+        "warm_intro_override": "",
+        "one_pager_shared": 0,
+        "one_pager_shared_at": "",
+        "confirmed_interest": 0,
+        "speaking_slot_status": "none",
+        "review_notes": "",
+        "updated_at": now_str,
+    }
+    if investor_name:
+        curr["investor_name"] = investor_name
+    if validation_status is not None and validation_status in ("pending", "validated", "hold"):
+        curr["validation_status"] = validation_status
+    if warm_intro_override is not None:
+        curr["warm_intro_override"] = warm_intro_override.strip()
+    if one_pager_shared is not None:
+        curr["one_pager_shared"] = 1 if one_pager_shared else 0
+        if one_pager_shared and not curr.get("one_pager_shared_at"):
+            curr["one_pager_shared_at"] = now_str
+    if confirmed_interest is not None:
+        curr["confirmed_interest"] = 1 if confirmed_interest else 0
+    if speaking_slot_status is not None and speaking_slot_status in ("none", "offered", "confirmed"):
+        curr["speaking_slot_status"] = speaking_slot_status
+    if review_notes is not None:
+        curr["review_notes"] = review_notes.strip()
+    curr["updated_at"] = now_str
+
+    conn.execute(
+        """
+        INSERT INTO portfolio_match_state (
+            state_key, startup_code, investor_key, investor_name, validation_status,
+            warm_intro_override, one_pager_shared, one_pager_shared_at,
+            confirmed_interest, speaking_slot_status, review_notes, updated_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        ON CONFLICT(state_key) DO UPDATE SET
+            investor_name = excluded.investor_name,
+            validation_status = excluded.validation_status,
+            warm_intro_override = excluded.warm_intro_override,
+            one_pager_shared = excluded.one_pager_shared,
+            one_pager_shared_at = excluded.one_pager_shared_at,
+            confirmed_interest = excluded.confirmed_interest,
+            speaking_slot_status = excluded.speaking_slot_status,
+            review_notes = excluded.review_notes,
+            updated_at = excluded.updated_at
+        """,
+        (
+            curr["state_key"], curr["startup_code"], curr["investor_key"], curr["investor_name"],
+            curr["validation_status"], curr["warm_intro_override"], int(curr["one_pager_shared"]),
+            curr["one_pager_shared_at"], int(curr["confirmed_interest"]),
+            curr["speaking_slot_status"], curr["review_notes"], curr["updated_at"],
+        ),
+    )
+    conn.commit()
+    conn.close()
+    curr["one_pager_shared"] = bool(curr["one_pager_shared"])
+    curr["confirmed_interest"] = bool(curr["confirmed_interest"])
+    return curr
+

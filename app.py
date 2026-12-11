@@ -12,7 +12,7 @@ import json
 import csv
 import io
 import time
-from fastapi import FastAPI, Request, Body
+from fastapi import FastAPI, Request, Body, HTTPException
 from fastapi.responses import HTMLResponse, StreamingResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -24,6 +24,7 @@ from ai_fundraising_swarm import fleet
 from notion_sync import notion_bridge
 from pitch_loop_engine import pitch_loop
 from data_room_builder import vdr_builder
+import portfolio_deck
 from crm_store import (
     init_investor_crm_db,
     get_all_crm_map,
@@ -31,6 +32,11 @@ from crm_store import (
     upsert_investor_crm,
     bulk_upsert_investor_crm,
     attach_crm_to_item,
+    normalize_investor_key,
+    get_portfolio_weights_map,
+    save_portfolio_weights,
+    get_portfolio_match_state_map,
+    upsert_portfolio_match_state,
     CRM_TEAM_MEMBERS,
     INVESTOR_PROFILE_STAGES,
 )
@@ -806,6 +812,112 @@ async def api_live_crawl(payload: Dict[str, str]):
     
     crawl_result = await search_refinement_engine.crawl_platform_live(url)
     return {"status": "success", "result": crawl_result}
+
+@app.get("/api/portfolio-deck")
+async def api_get_portfolio_deck():
+    """Returns the 5 cohort startups (3-Zone Working Deck), 6-criterion 1-5 rubric, saved weightings & roadmap."""
+    weights_map = get_portfolio_weights_map()
+    startups_out = []
+    for s in portfolio_deck.PORTFOLIO_STARTUPS:
+        code = s["code"]
+        state_map = get_portfolio_match_state_map(code)
+        vals = list(state_map.values())
+        validated_n = sum(1 for v in vals if v.get("validation_status") == "validated")
+        shared_n = sum(1 for v in vals if v.get("one_pager_shared"))
+        interest_n = sum(1 for v in vals if v.get("confirmed_interest"))
+        speaker_n = sum(1 for v in vals if v.get("speaking_slot_status") in ("offered", "confirmed"))
+        startups_out.append({
+            **s,
+            "weights": weights_map.get(code, dict(portfolio_deck.DEFAULT_RUBRIC_WEIGHTS)),
+            "roadmap_metrics": {
+                "validated_count": validated_n,
+                "shared_count": shared_n,
+                "confirmed_interest_count": interest_n,
+                "speaking_slots_count": speaker_n,
+            },
+        })
+    return {
+        "status": "success",
+        "startups": startups_out,
+        "rubric": portfolio_deck.SIX_CRITERIA_RUBRIC,
+        "default_weights": portfolio_deck.DEFAULT_RUBRIC_WEIGHTS,
+        "roadmap_steps": portfolio_deck.ROADMAP_STEPS,
+    }
+
+
+@app.get("/api/portfolio-deck/{code}/top20")
+@app.post("/api/portfolio-deck/{code}/top20")
+async def api_portfolio_top20(code: str, payload: Dict[str, Any] = Body(default={})):
+    """Scores real verified UK investors 1-5 across all 6 Working Deck criteria and returns Top 20 + warm intro routes."""
+    try:
+        weights_map = get_portfolio_weights_map()
+        saved_w = weights_map.get(code.strip().upper())
+        custom_w = payload.get("weights") if isinstance(payload, dict) and isinstance(payload.get("weights"), dict) else saved_w
+        top_n = int(payload.get("top_n", 20) or 20) if isinstance(payload, dict) else 20
+        res = portfolio_deck.score_top20_for_startup(code, custom_weights=custom_w, top_n=top_n)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
+    state_map = get_portfolio_match_state_map(code)
+    crm_map = get_all_crm_map()
+    enriched = []
+    for m in res["matches"]:
+        norm_k = normalize_investor_key(m.get("investor_key") or m.get("investor_name", ""))
+        st = state_map.get(norm_k) or state_map.get(m.get("investor_key", ""), {})
+        m_with_crm = attach_crm_to_item({**m, "name": m.get("investor_name")}, crm_map)
+        enriched.append({
+            **m_with_crm,
+            "validation_status": st.get("validation_status", "pending"),
+            "warm_intro_route_effective": st.get("warm_intro_override") or m.get("warm_intro_route", ""),
+            "warm_intro_override": st.get("warm_intro_override", ""),
+            "one_pager_shared": bool(st.get("one_pager_shared", False)),
+            "one_pager_shared_at": st.get("one_pager_shared_at", ""),
+            "confirmed_interest": bool(st.get("confirmed_interest", False)),
+            "speaking_slot_status": st.get("speaking_slot_status", "none"),
+            "review_notes": st.get("review_notes", ""),
+        })
+    res["matches"] = enriched
+    return {"status": "success", **res}
+
+
+@app.post("/api/portfolio-deck/{code}/weights")
+async def api_save_portfolio_weights(code: str, payload: Dict[str, Any] = Body(default={})):
+    if not portfolio_deck.get_startup_by_code(code):
+        raise HTTPException(status_code=404, detail="Startup not found")
+    norm_w = portfolio_deck._normalize_weights(payload.get("weights") if isinstance(payload, dict) else None)
+    save_portfolio_weights(code, norm_w)
+    return {"status": "success", "startup_code": code.upper(), "weights": norm_w}
+
+
+@app.post("/api/portfolio-deck/match-state")
+async def api_update_portfolio_match_state(payload: Dict[str, Any] = Body(default={})):
+    code = str(payload.get("startup_code", "")).strip().upper()
+    inv_key = str(payload.get("investor_key", "")).strip()
+    if not code or not inv_key:
+        raise HTTPException(status_code=400, detail="startup_code and investor_key are required")
+    saved = upsert_portfolio_match_state(
+        startup_code=code,
+        investor_key=inv_key,
+        investor_name=str(payload.get("investor_name", "") or ""),
+        validation_status=payload.get("validation_status"),
+        warm_intro_override=payload.get("warm_intro_override"),
+        one_pager_shared=payload.get("one_pager_shared"),
+        confirmed_interest=payload.get("confirmed_interest"),
+        speaking_slot_status=payload.get("speaking_slot_status"),
+        review_notes=payload.get("review_notes"),
+    )
+    return {"status": "success", "state": saved}
+
+
+@app.get("/api/portfolio-deck/{code}/one-pager", response_class=HTMLResponse)
+async def api_portfolio_one_pager(code: str):
+    """Serves the EXTERNAL investor-facing one-pager HTML (excludes Right Internal Notes)."""
+    try:
+        html_out = portfolio_deck.build_external_one_pager_html(code)
+        return HTMLResponse(content=html_out)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc))
+
 
 if __name__ == "__main__":
     import uvicorn
